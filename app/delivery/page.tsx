@@ -4,38 +4,15 @@ import { useState, useEffect } from 'react';
 import { Truck, MapPin, Store, Share2, Phone, CheckCircle, Navigation } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
-const MOCK_DISPATCH_ORDERS = [
-  {
-    id: 'ORD-102938',
-    shop: 'Gupta Sweets & Bakers',
-    pickup: 'JP Chowk, Station Road',
-    customer: 'Gautam Kumar',
-    address: 'Near Shiv Mandir, Ward 5, Japla',
-    total: 240,
-    payment: 'PREPAID',
-    status: 'ReadyForDispatch'
-  },
-  {
-    id: 'ORD-102945',
-    shop: 'Hotel Crown Palace',
-    pickup: 'Main Road Japla',
-    customer: 'Rahul Singh',
-    address: 'Station Road, Opp. SBI Bank',
-    total: 560,
-    payment: 'COD',
-    status: 'ReadyForDispatch'
-  }
-];
-
 export default function DeliveryPortal() {
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<Record<string, string>[]>([]);
   useEffect(() => {
     const loadOrders = () => {
       fetch("https://script.google.com/macros/s/AKfycbw2lQCTezY8wm2r8giNtHJwcvVx9btLgSCzc6EDG3pZMCHF8vnCMa4bmYT5Kycg68vkjQ/exec")
         .then(r => r.json())
         .then(data => {
           if (Array.isArray(data)) {
-            setOrders(data.filter((o: any) => o.id && o.status !== "Delivered"));
+            setOrders(data.filter((o) => o.id && o.status !== "Delivered"));
           }
         })
         .catch(() => {});

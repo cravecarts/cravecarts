@@ -101,9 +101,9 @@ function ShopContent() {
       body: JSON.stringify({
         id: orderId,
         shop: shop.name,
-        pickup: shop.address || "Japla",
+        pickup: (shop as Record<string, any>).location || "Japla",
         customer: "Customer (" + customerPhone + ")",
-        address: fulfillment === "Delivery" ? (address + ", " + landmark + " (" + pincode + ")") : "Shop Pickup",
+        address: fulfillment === "Delivery" ? (address + ", " + landmark + " (" + pinCode + ")") : "Shop Pickup",
         total: grandTotal,
         payment: paymentMethod,
         status: "ReadyForDispatch",
