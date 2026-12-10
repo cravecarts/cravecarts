@@ -75,6 +75,21 @@ export const INITIAL_SHOPS: Shop[] = [
     free_trial_limit: 15,
     is_active: true,
     pin: '1234'
+  },
+  {
+    id: "shop-6",
+    name: "Bhola Colddrinks",
+    owner_name: "Bhola",
+    category: "Paan & Cold Drinks",
+    landmark: "Station road near JP Chowk, japla",
+    phone: "7667383443",
+    pin_code: "822116",
+    is_open: true,
+    order_mode: "Menu",
+    completed_orders_count: 0,
+    free_trial_limit: 15,
+    is_active: true,
+    pin: "1234"
   }
 ];
 
@@ -86,7 +101,10 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   { id: 'm-5', shop_id: 'shop-2', name: 'Paneer Butter Masala', price: 150, in_stock: true, category: 'Main Course' },
   { id: 'm-6', shop_id: 'shop-2', name: 'Butter Tandoori Roti (2 Pcs)', price: 20, in_stock: true, category: 'Breads' },
   { id: 'm-7', shop_id: 'shop-5', name: 'Meetha Paan (Special)', price: 25, in_stock: true, category: 'Paan' },
-  { id: 'm-8', shop_id: 'shop-5', name: 'Cold Drink 750ml (Sprite/Coke)', price: 45, in_stock: true, category: 'Beverages' }
+  { id: 'm-8', shop_id: 'shop-5', name: 'Cold Drink 750ml (Sprite/Coke)', price: 45, in_stock: true, category: 'Beverages' },
+  { id: "m-9", shop_id: "shop-6", name: "Sting energy drink", price: 25, in_stock: true },
+  { id: "m-10", shop_id: "shop-6", name: "Lahori jeera", price: 10, in_stock: true },
+  { id: "m-11", shop_id: "shop-6", name: "Pramod jhal mix", price: 5, in_stock: true }
 ];
 
 export const INITIAL_ADMIN_SETTINGS: AdminSettings = {
