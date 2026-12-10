@@ -90,6 +90,21 @@ export const INITIAL_SHOPS: Shop[] = [
     free_trial_limit: 15,
     is_active: true,
     pin: "1234"
+  },
+  {
+    id: "shop-7",
+    name: "G-raphy",
+    owner_name: "",
+    category: "Hotels & Food",
+    landmark: "Station road Japla, near brahm sthan",
+    phone: "7209008225",
+    pin_code: "822116",
+    is_open: true,
+    order_mode: "Menu",
+    completed_orders_count: 0,
+    free_trial_limit: 15,
+    is_active: true,
+    pin: "1234"
   }
 ];
 
@@ -104,7 +119,11 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   { id: 'm-8', shop_id: 'shop-5', name: 'Cold Drink 750ml (Sprite/Coke)', price: 45, in_stock: true, category: 'Beverages' },
   { id: "m-9", shop_id: "shop-6", name: "Sting energy drink", price: 25, in_stock: true },
   { id: "m-10", shop_id: "shop-6", name: "Lahori jeera", price: 10, in_stock: true },
-  { id: "m-11", shop_id: "shop-6", name: "Pramod jhal mix", price: 5, in_stock: true }
+  { id: "m-11", shop_id: "shop-6", name: "Pramod jhal mix", price: 5, in_stock: true },
+  { id: "m-12", shop_id: "shop-7", name: "Dairy milk", price: 20, in_stock: true },
+  { id: "m-13", shop_id: "shop-7", name: "Perk", price: 5, in_stock: true },
+  { id: "m-14", shop_id: "shop-7", name: "Munch", price: 5, in_stock: true },
+  { id: "m-15", shop_id: "shop-7", name: "Cadbury dairy milk silk", price: 80, in_stock: true }
 ];
 
 export const INITIAL_ADMIN_SETTINGS: AdminSettings = {
