@@ -1,0 +1,23 @@
+{
+  "name": "CraveCarts Japla",
+  "short_name": "CraveCarts",
+  "description": "Hyperlocal Delivery & Store-Pickup App for Japla / Hussainabad (822116)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0891b2",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

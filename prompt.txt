@@ -1,0 +1,72 @@
+Build a complete, production-ready, lag-free, and highly secure hyperlocal delivery & store-pickup web application + installable PWA named "CraveCarts" for Japla / Hussainabad, Jharkhand (Pin Code: 822116).
+
+### 1. LOGO, BRANDING, FOOTER & TECH STACK (FREE TIER & ZERO-LAG)
+- Custom Logo Integration: Use `/logo.png` (located in `public/logo.png`) prominently in the top navigation bar/header (with clean dark/navy styling matching the dark-background logo), as the browser favicon, and as the PWA home-screen app icon (`192x192` and `512x512` manifest icons).
+- Branding & Footer: Display "Managed by G-raphy and Team" cleanly in the footer alongside the official support email `support.cravecarts@gmail.com` (clickable `mailto:support.cravecarts@gmail.com`) and a clean 6-point "Terms & Rules" popup modal. Do NOT expose any personal phone numbers publicly.
+- Framework: Next.js (App Router) + TypeScript + Tailwind CSS (mobile-first, fast, dark-slate/cyan-accented modern UI that blends seamlessly with `public/logo.png`).
+- Database & Auth: Supabase (PostgreSQL + Supabase Auth + Storage) with strict Row Level Security (RLS). Set `support.cravecarts@gmail.com` as the default Super Admin email.
+- PWA Support: Full Progressive Web App setup (`manifest.json`, service worker, app icons using `/logo.png`, and a one-click "📲 Install CraveCarts App" prompt banner) so customers and shopkeepers can install it directly on Android/iOS home screens without Play Store.
+- Maps & Live Tracking: Leaflet.js + OpenStreetMap (100% free, zero API cost).
+- Image Optimization: Client-side image compression before upload (automatically resize & convert photos to WebP under 60 KB so database stays fast and within free limits).
+
+### 2. CORE AREA LOCK & COMPLIANCE RULES
+- Pin Code Geofence: Restrict all home delivery orders strictly to Pin Code `822116` (Japla / Hussainabad). Show a clear polite message if any other pin code is entered.
+- Strict Prohibition Filter: Block any product or shop entry containing restricted keywords (`alcohol, liquor, beer, whisky, rum, wine, sharab, cigarette, tobacco, gutkha, khaini, zarda, bidi`) at both frontend and backend validation levels.
+- Simple Terms & Rules Modal: Keep it short and clear (6 points): (1) Only 822116 area, (2) Strictly no alcohol/tobacco, (3) No cancellation once packing starts, (4) Valid mobile number & landmark required, (5) COD & Prepaid UPI available (Prepaid mandatory for orders ₹500+), (6) Estimated 20–40 min delivery depending on traffic/weather.
+
+### 3. CUSTOMER EXPERIENCE & ORDERING FLOW
+- Home Screen: Category filter pills (`All`, `Hotels & Food`, `Sweets`, `Kirana & Ration`, `Paan & Cold Drinks`, `Medical`, `Other`) + Shop Cards showing Shop Name, Category, Landmark (e.g., JP Chowk, Station Road), Open/Closed badge, and Estimated Time.
+- Dedicated Shop Menu Page (Shop-First Navigation): Clicking any shop opens its dedicated page:
+  - Mode A (Standard Menu Mode — Hotels, Sweets, Paan/Cold Drinks): Category-wise items with clear ₹ price tags and `+ Add` buttons. Enforce a Single-Shop Cart rule (prompt user to clear cart if adding from a different shop).
+  - Mode B (Bulk List Photo Mode — Kirana & Medical): Customers upload a photo of their handwritten grocery/medicine list (compressed to <80 KB) or type items in a box (minimum bulk order note: ₹300+). Shopkeeper reviews the list, enters the total ₹ bill amount, and customer confirms the order.
+- Checkout Toggle (2 Fulfillment Modes):
+  1. 🛵 Home Delivery: Requires full address + landmark in `822116`. Delivery charge ₹20 (FREE on orders ₹199+). Display this exact psychological micro-copy right below the delivery fee: *"🛵 Hum aapka samay, paisa aur petrol teeno bachate hain!"*
+  2. 🏪 Collect from Shop (Self-Pickup): ₹0 delivery charge, no home address needed, asks for pickup time slot (15 min / 30 min / 1 hr) + shows shop's Google Maps direction link.
+- Dual Payment Options:
+  - COD (Cash / UPI on Delivery) — disabled automatically for Shop Pickup orders ≥ ₹500 (require Prepaid UPI for large orders).
+  - Pre-paid (Online UPI): Show Super Admin's locked UPI QR code & UPI deep-link (`upi://pay?...`) with auto-filled amount + field to enter 12-digit UTR/Transaction ID for quick verification.
+- Live Order Tracking Page (`/track/[orderId]`):
+  - 4-step live status bar (`Order Confirmed` -> `Preparing / Packing` -> `Out for Delivery / Ready for Pickup` -> `Delivered / Picked Up`).
+  - Live countdown timer (e.g., "Arriving in ~18 mins").
+  - Delivery Boy name + 1-click Call button + live OpenStreetMap marker updating every 10 seconds when delivery partner starts the ride.
+
+### 4. SHOPKEEPER PORTAL (`/partner`)
+- Login via registered 10-digit Mobile Number + 4-digit PIN/Password.
+- Shopkeepers can ONLY manage their own shop:
+  - Toggle Shop `OPEN / CLOSED`.
+  - Add new items, edit ₹ price tags, delete items, and toggle `In Stock / Out of Stock`.
+  - View incoming orders, quote ₹ total for Kirana List Photo orders, and update order status.
+  - IMPORTANT: Do NOT show the Super Admin's ₹10 commission tracker inside the Shopkeeper Portal.
+
+### 5. NEW SHOP PARTNER ONBOARDING FORM (`/partner-with-us`)
+- Public form where new local shopkeepers can apply WITHOUT exposing the admin's personal phone number.
+- Fields: Shop Name, Owner Name, Category, Order Mode (`Menu Mode` or `Kirana List Photo Mode`), 10-digit Mobile/WhatsApp Number, Shop Address/Landmark, and Best Call Schedule (`10 AM–1 PM`, `1 PM–5 PM`, `5 PM–8 PM`, `Anytime`).
+- Show a professional confirmation message upon submission.
+
+### 6. LOCAL DELIVERY AGENCY & RIDER DISPATCH PORTAL (`/delivery`)
+- Support both own riders and tie-up with a local delivery agency.
+- Agency/Manager view shows orders marked `Ready for Dispatch` with Pickup Shop details, Customer Drop address, Payment badge (`COD ₹Amount` or `PREPAID ₹0`), and a 1-click "Share Rider Tracking Link on WhatsApp" button.
+- Rider link uses browser Geolocation API (`watchPosition` throttled to every 10 seconds) to broadcast live coordinates to Supabase until marked `Delivered`.
+
+### 7. HIDDEN SUPER ADMIN DASHBOARD (`/admin-control` — Password/Auth Protected)
+- Accessible ONLY to the Super Admin login (`support.cravecarts@gmail.com`).
+- **15 Free Orders + Auto ₹10 Commission Engine:**
+  - Track `completed_orders_count` per shop.
+  - Orders `1 to 15` = `₹0` commission (`🎁 Free Trial: X/15 used`).
+  - From the `16th` completed order onwards = automatically calculate `₹10` commission per completed order (`💰 Active Billing`).
+  - Allow Super Admin to customize the free trial limit per shop if needed, view shop-wise & date-wise net commission reports, and export CSV/Excel backups.
+- **No-Code Shop Management:**
+  - View "New Shop Requests" with 1-click `📞 Call`, `💬 WhatsApp`, and `✅ Approve & Go Live` (auto-generates shopkeeper login PIN + 1-click WhatsApp credentials share).
+  - Manual `+ Add New Shop` button so admin can onboard offline shops in 30 seconds without coding.
+  - Ability to pause/activate any shop, edit any shop's menu on their behalf, and update the Master UPI QR Code / UPI ID.
+
+### 8. ENTERPRISE SECURITY (HACK-PROOF HARDENING)
+- Enforce strict Supabase Row Level Security (RLS) policies on every table (`shops`, `menu_items`, `orders`, `partner_requests`, `admin_settings`, `rider_locations`).
+- Customers can only read their own order via unique `order_id` token; shopkeepers can only mutate rows matching their `shop_id`; `admin_settings` (UPI QR & commission logic) can only be read/written by `support.cravecarts@gmail.com`.
+- Never expose service role keys in frontend code; use `.env.local` for all secrets.
+- Add input sanitization (XSS protection), rate-limiting on order/form submissions, and strict 10-digit Indian mobile number validation (`^[6-9]\d{9}$`).
+
+### DELIVERABLES
+1. Generate the complete Next.js project structure with clean, modular code.
+2. Provide the exact `schema.sql` file containing all PostgreSQL tables, triggers (for the 15-free-order + ₹10 auto-commission logic), and strict RLS policies to paste into Supabase SQL Editor.
+3. Provide a clear `.env.local.example` and instructions to test locally and deploy free on Vercel.

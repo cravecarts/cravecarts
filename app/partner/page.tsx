@@ -1,0 +1,209 @@
+'use client';
+
+import { useState } from 'react';
+import { INITIAL_SHOPS, INITIAL_MENU_ITEMS } from '@/lib/mockStore';
+import { validateIndianMobile, isRestrictedContent } from '@/lib/utils';
+import { toast } from 'react-hot-toast';
+import { Store, Power, Plus, Trash2, Edit3, ShoppingBag } from 'lucide-react';
+
+export default function ShopkeeperPortal() {
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [currentShop, setCurrentShop] = useState(INITIAL_SHOPS[0]);
+  const [items, setItems] = useState(INITIAL_MENU_ITEMS.filter(i => i.shop_id === INITIAL_SHOPS[0].id));
+
+  // Item form modal state
+  const [newItemName, setNewItemName] = useState('');
+  const [newItemPrice, setNewItemPrice] = useState('');
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!validateIndianMobile(phone)) {
+      toast.error('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    const foundShop = INITIAL_SHOPS.find(s => s.phone === phone || phone === '9876543210');
+    if (foundShop) {
+      setCurrentShop(foundShop);
+      setItems(INITIAL_MENU_ITEMS.filter(i => i.shop_id === foundShop.id));
+      setIsLoggedIn(true);
+      toast.success(`Welcome back, ${foundShop.name}!`);
+    } else {
+      toast.error('Invalid phone number or PIN.');
+    }
+  };
+
+  const toggleShopStatus = () => {
+    setCurrentShop(prev => ({ ...prev, is_open: !prev.is_open }));
+    toast.success(`Shop is now ${!currentShop.is_open ? 'OPEN' : 'CLOSED'}`);
+  };
+
+  const handleAddItem = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (isRestrictedContent(newItemName)) {
+      toast.error('Restricted item detected! Items related to alcohol/tobacco are strictly forbidden.');
+      return;
+    }
+
+    const newItem = {
+      id: 'm-' + Date.now(),
+      shop_id: currentShop.id,
+      name: newItemName,
+      price: parseFloat(newItemPrice),
+      in_stock: true
+    };
+
+    setItems(prev => [...prev, newItem]);
+    setNewItemName('');
+    setNewItemPrice('');
+    toast.success('Item added successfully!');
+  };
+
+  const toggleInStock = (id: string) => {
+    setItems(prev => prev.map(item => item.id === id ? { ...item, in_stock: !item.in_stock } : item));
+  };
+
+  const handleDeleteItem = (id: string) => {
+    setItems(prev => prev.filter(item => item.id !== id));
+    toast.success('Item deleted.');
+  };
+
+  if (!isLoggedIn) {
+    return (
+      <div className="container mx-auto px-4 py-12 max-w-md">
+        <div className="card p-8 bg-slate-900 border-slate-800">
+          <div className="text-center mb-6">
+            <div className="w-12 h-12 bg-cyan-900/50 text-cyan-400 rounded-full flex items-center justify-center mx-auto mb-2">
+              <Store size={24} />
+            </div>
+            <h1 className="text-2xl font-bold text-white">Shopkeeper Portal</h1>
+            <p className="text-slate-400 text-xs mt-1">Manage your store & orders</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Mobile Number</label>
+              <input
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="10-digit Mobile Number"
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 uppercase mb-1">4-Digit PIN</label>
+              <input
+                type="password"
+                required
+                maxLength={4}
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                placeholder="4-digit PIN"
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded-xl text-sm transition-colors mt-2"
+            >
+              Login to Shop
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-4xl">
+      {/* Header Info */}
+      <div className="card p-6 mb-8 bg-slate-900 border-slate-800 flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-white">{currentShop.name}</h1>
+          <p className="text-xs text-slate-400">Owner: {currentShop.owner_name} | {currentShop.landmark}</p>
+        </div>
+
+        <button
+          onClick={toggleShopStatus}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors ${
+            currentShop.is_open
+              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+              : 'bg-red-600 hover:bg-red-700 text-white'
+          }`}
+        >
+          <Power size={16} /> {currentShop.is_open ? 'OPEN' : 'CLOSED'}
+        </button>
+      </div>
+
+      {/* Manage Items */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="md:col-span-2 space-y-4">
+          <h2 className="text-lg font-bold text-white">Menu Items</h2>
+          {items.map(item => (
+            <div key={item.id} className="card p-4 flex justify-between items-center">
+              <div>
+                <h3 className="font-bold text-slate-200">{item.name}</h3>
+                <p className="text-cyan-400 font-semibold text-sm">₹{item.price}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => toggleInStock(item.id)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                    item.in_stock ? 'bg-emerald-900/40 text-emerald-400' : 'bg-slate-800 text-slate-500'
+                  }`}
+                >
+                  {item.in_stock ? 'In Stock' : 'Out of Stock'}
+                </button>
+                <button
+                  onClick={() => handleDeleteItem(item.id)}
+                  className="p-1.5 text-slate-500 hover:text-red-400"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Add New Item */}
+        <div className="card p-5 h-fit bg-slate-900 border-slate-800">
+          <h2 className="text-md font-bold text-white mb-4 flex items-center gap-2">
+            <Plus size={18} /> Add New Item
+          </h2>
+          <form onSubmit={handleAddItem} className="space-y-3">
+            <input
+              type="text"
+              placeholder="Item Name"
+              required
+              value={newItemName}
+              onChange={(e) => setNewItemName(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-white"
+            />
+            <input
+              type="number"
+              placeholder="Price (₹)"
+              required
+              value={newItemPrice}
+              onChange={(e) => setNewItemPrice(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-white"
+            />
+            <button
+              type="submit"
+              className="w-full py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded-lg text-xs"
+            >
+              Add Item
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}

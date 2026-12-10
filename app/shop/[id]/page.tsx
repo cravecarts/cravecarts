@@ -1,0 +1,315 @@
+'use client';
+
+import { useState, use } from 'react';
+import { INITIAL_SHOPS, INITIAL_MENU_ITEMS, INITIAL_ADMIN_SETTINGS } from '@/lib/mockStore';
+import { CartItem } from '@/types';
+import { compressImage, isRestrictedContent, validatePinCode, validateIndianMobile } from '@/lib/utils';
+import { MapPin, Upload, ShoppingBag, Truck, Store, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { toast } from 'react-hot-toast';
+import { useRouter } from 'next/navigation';
+
+export default function ShopPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const router = useRouter();
+  const shop = INITIAL_SHOPS.find(s => s.id === id) || INITIAL_SHOPS[0];
+  const items = INITIAL_MENU_ITEMS.filter(i => i.shop_id === shop.id);
+
+  // Cart & Checkout state
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [fulfillment, setFulfillment] = useState<'Delivery' | 'Pickup'>('Delivery');
+  const [pickupSlot, setPickupSlot] = useState('15 min');
+  const [paymentMethod, setPaymentMethod] = useState<'COD' | 'Prepaid'>('COD');
+
+  // Address & Checkout details
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [landmark, setLandmark] = useState('');
+  const [pinCode, setPinCode] = useState('822116');
+  const [utr, setUtr] = useState('');
+
+  // Kirana List Photo Mode state
+  const [listPhoto, setListPhoto] = useState<string | null>(null);
+  const [listNote, setListNote] = useState('');
+
+  const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const deliveryFee = fulfillment === 'Delivery' ? (cartTotal >= 199 ? 0 : 20) : 0;
+  const grandTotal = cartTotal + deliveryFee;
+
+  const handleAddToCart = (item: any) => {
+    if (isRestrictedContent(item.name)) {
+      toast.error('This item contains prohibited terms and cannot be added.');
+      return;
+    }
+
+    setCart(prev => {
+      const existing = prev.find(i => i.id === item.id);
+      if (existing) {
+        return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i);
+      }
+      return [...prev, { id: item.id, shop_id: shop.id, shop_name: shop.name, name: item.name, price: item.price, quantity: 1 }];
+    });
+    toast.success(`${item.name} added to cart`);
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const compressed = await compressImage(e.target.files[0], 80);
+      setListPhoto(compressed);
+      toast.success('List photo compressed & uploaded successfully!');
+    }
+  };
+
+  const handleCheckout = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!validatePinCode(pinCode)) {
+      toast.error('Orders strictly limited to Pin Code 822116 (Japla/Hussainabad)!');
+      return;
+    }
+
+    if (!validateIndianMobile(customerPhone)) {
+      toast.error('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+
+    if (shop.order_mode === 'Menu' && cart.length === 0) {
+      toast.error('Your cart is empty!');
+      return;
+    }
+
+    if (shop.order_mode === 'KiranaList' && !listPhoto && !listNote) {
+      toast.error('Please upload a photo or write your list notes.');
+      return;
+    }
+
+    if (fulfillment === 'Pickup' && grandTotal >= 500 && paymentMethod === 'COD') {
+      toast.error('Prepaid UPI is mandatory for pickup orders above ₹500.');
+      return;
+    }
+
+    const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
+    toast.success('Order placed successfully!');
+    router.push(`/track/${orderId}`);
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-6 max-w-4xl">
+      <Link href="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-6">
+        <ArrowLeft size={16} /> Back to Shops
+      </Link>
+
+      {/* Shop Info Header */}
+      <div className="card p-6 mb-8 bg-slate-900 border-slate-800">
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-2xl font-bold text-white mb-1">{shop.name}</h1>
+            <p className="text-slate-400 text-sm mb-2">{shop.category}</p>
+            <div className="flex items-center gap-2 text-xs text-slate-500">
+              <MapPin size={14} className="text-cyan-500" />
+              {shop.landmark}
+            </div>
+          </div>
+          <span className={`px-3 py-1 rounded-full text-xs font-bold ${shop.is_open ? 'bg-emerald-900/50 text-emerald-400' : 'bg-red-900/50 text-red-400'}`}>
+            {shop.is_open ? 'OPEN' : 'CLOSED'}
+          </span>
+        </div>
+      </div>
+
+      {/* Mode A: Standard Menu Mode */}
+      {shop.order_mode === 'Menu' ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="md:col-span-2 space-y-4">
+            <h2 className="text-lg font-bold text-white mb-4">Menu Items</h2>
+            {items.map(item => (
+              <div key={item.id} className="card p-4 flex justify-between items-center">
+                <div>
+                  <h3 className="font-bold text-slate-200">{item.name}</h3>
+                  <p className="text-cyan-400 font-semibold text-sm">₹{item.price}</p>
+                </div>
+                <button
+                  onClick={() => handleAddToCart(item)}
+                  className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-sm font-bold"
+                >
+                  + Add
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Cart Sidebar */}
+          <div className="card p-5 h-fit bg-slate-900 border-slate-800">
+            <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+              <ShoppingBag size={18} /> Your Cart
+            </h2>
+
+            {cart.length === 0 ? (
+              <p className="text-slate-500 text-sm text-center py-6">Your cart is empty</p>
+            ) : (
+              <div className="space-y-3 mb-6">
+                {cart.map(item => (
+                  <div key={item.id} className="flex justify-between text-sm">
+                    <span className="text-slate-300">{item.name} x {item.quantity}</span>
+                    <span className="font-bold text-white">₹{item.price * item.quantity}</span>
+                  </div>
+                ))}
+                <div className="border-t border-slate-800 pt-3 flex justify-between text-base font-bold text-white">
+                  <span>Subtotal</span>
+                  <span>₹{cartTotal}</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* Mode B: Bulk List Photo Mode */
+        <div className="card p-6 mb-8 bg-slate-900 border-slate-800 space-y-6">
+          <h2 className="text-lg font-bold text-white">Upload Handwritten Grocery/Medicine List</h2>
+          <p className="text-xs text-slate-400">Upload a clear photo of your handwritten grocery or medicine list (Minimum order: ₹300+).</p>
+
+          <div className="border-2 border-dashed border-slate-700 p-6 rounded-xl text-center">
+            <Upload className="mx-auto text-slate-500 mb-2" size={32} />
+            <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" id="photo-upload" />
+            <label htmlFor="photo-upload" className="cursor-pointer text-cyan-400 font-bold hover:underline">
+              Choose Photo
+            </label>
+            {listPhoto && <p className="text-xs text-emerald-400 mt-2">✓ List photo attached</p>}
+          </div>
+
+          <textarea
+            placeholder="Or type your items list here..."
+            value={listNote}
+            onChange={(e) => setListNote(e.target.value)}
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-cyan-500"
+            rows={4}
+          />
+        </div>
+      )}
+
+      {/* Checkout Section */}
+      <form onSubmit={handleCheckout} className="card p-6 mt-8 bg-slate-900 border-slate-800 space-y-6">
+        <h2 className="text-xl font-bold text-white">Checkout Details</h2>
+
+        {/* Fulfillment Mode Toggle */}
+        <div className="grid grid-cols-2 gap-4">
+          <button
+            type="button"
+            onClick={() => setFulfillment('Delivery')}
+            className={`p-4 rounded-xl border flex items-center justify-center gap-2 font-bold transition-all ${
+              fulfillment === 'Delivery'
+                ? 'border-cyan-500 bg-cyan-950/30 text-cyan-400'
+                : 'border-slate-800 bg-slate-950 text-slate-400'
+            }`}
+          >
+            <Truck size={18} /> Home Delivery (₹20)
+          </button>
+          <button
+            type="button"
+            onClick={() => setFulfillment('Pickup')}
+            className={`p-4 rounded-xl border flex items-center justify-center gap-2 font-bold transition-all ${
+              fulfillment === 'Pickup'
+                ? 'border-cyan-500 bg-cyan-950/30 text-cyan-400'
+                : 'border-slate-800 bg-slate-950 text-slate-400'
+            }`}
+          >
+            <Store size={18} /> Shop Pickup (₹0)
+          </button>
+        </div>
+
+        {fulfillment === 'Delivery' && (
+          <p className="text-xs text-cyan-400 font-medium italic">
+            🛵 Hum aapka samay, paisa aur petrol teeno bachate hain!
+          </p>
+        )}
+
+        {/* Form Inputs */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input
+            type="text"
+            placeholder="Your Name"
+            required
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+            className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
+          />
+          <input
+            type="tel"
+            placeholder="10-digit Mobile Number"
+            required
+            value={customerPhone}
+            onChange={(e) => setCustomerPhone(e.target.value)}
+            className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
+          />
+          {fulfillment === 'Delivery' && (
+            <>
+              <input
+                type="text"
+                placeholder="Full Address"
+                required
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
+              />
+              <input
+                type="text"
+                placeholder="Landmark (e.g. Near JP Chowk)"
+                required
+                value={landmark}
+                onChange={(e) => setLandmark(e.target.value)}
+                className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
+              />
+            </>
+          )}
+        </div>
+
+        {/* Payment Options */}
+        <div className="space-y-4">
+          <h3 className="text-md font-bold text-white">Payment Method</h3>
+          <div className="flex gap-4">
+            <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+              <input
+                type="radio"
+                name="payment"
+                checked={paymentMethod === 'COD'}
+                onChange={() => setPaymentMethod('COD')}
+                className="accent-cyan-500"
+              />
+              Cash on Delivery (COD)
+            </label>
+            <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+              <input
+                type="radio"
+                name="payment"
+                checked={paymentMethod === 'Prepaid'}
+                onChange={() => setPaymentMethod('Prepaid')}
+                className="accent-cyan-500"
+              />
+              Prepaid UPI
+            </label>
+          </div>
+
+          {paymentMethod === 'Prepaid' && (
+            <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-3">
+              <p className="text-xs text-slate-400">Pay using UPI ID: <span className="font-bold text-cyan-400">{INITIAL_ADMIN_SETTINGS.upi_id}</span></p>
+              <input
+                type="text"
+                placeholder="Enter 12-digit UTR/Transaction ID"
+                value={utr}
+                onChange={(e) => setUtr(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-sm text-white"
+              />
+            </div>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          className="w-full py-3 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded-xl text-lg transition-colors"
+        >
+          Confirm Order (₹{grandTotal})
+        </button>
+      </form>
+    </div>
+  );
+}
