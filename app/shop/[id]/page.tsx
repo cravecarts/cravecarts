@@ -91,6 +91,9 @@ function ShopContent() {
     }
 
     const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
+    const itemsSummary = shop.order_mode === "Menu"
+      ? cart.map((i: any) => i.name + " x" + i.quantity).join(", ")
+      : ("Kirana List: " + (listNote || "Photo Attached"));
     fetch("https://script.google.com/macros/s/AKfycbw2lQCTezY8wm2r8giNtHJwcvVx9btLgSCzc6EDG3pZMCHF8vnCMa4bmYT5Kycg68vkjQ/exec", {
       method: "POST",
       mode: "no-cors",
@@ -104,7 +107,8 @@ function ShopContent() {
         total: grandTotal,
         payment: paymentMethod,
         status: "ReadyForDispatch",
-        phone: customerPhone
+        phone: customerPhone,
+        items: itemsSummary
       })
     }).catch(() => {});
     toast.success('Order placed successfully!');
