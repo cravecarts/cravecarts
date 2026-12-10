@@ -23,7 +23,18 @@ export default function PartnerWithUsPage() {
       return;
     }
 
-    setSubmitted(true);
+    const formEl = e.currentTarget as HTMLFormElement;
+  const fields = Array.from(formEl.querySelectorAll("input, select, textarea"))
+    .map((el: any) => (el.value || "").trim())
+    .filter(Boolean);
+  const msg = [
+    "*New CraveCarts Partner Request*",
+    ...fields.map((v, i) => (i + 1) + ". " + v),
+    "",
+    "Please verify and list on CraveCarts."
+  ].join("\n");
+  window.open("https://wa.me/917209008225?text=" + encodeURIComponent(msg), "_blank");
+  setSubmitted(true);
     toast.success('Application submitted successfully!');
   };
 
