@@ -92,6 +92,10 @@ function ShopContent() {
 
     const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
     toast.success('Order placed successfully!');
+    const itemsList = shop.order_mode === "Menu" ? cart.map((i: any) => "� " + i.name + " x" + i.quantity + " = Rs." + (i.price * i.quantity)).join("\n") : ("List Note: " + (listNote || "Photo List Attached"));
+    const waMsg = "*New CraveCarts Order (" + orderId + ")*\n*Shop:* " + shop.name + "\n*Mode:* " + fulfillment + "\n*Payment:* " + paymentMethod + (utr ? " (UTR: " + utr + ")" : "") + "\n\n*Items:*\n" + itemsList + "\n\n*Total:* Rs." + grandTotal + "\n*Customer Phone:* " + customerPhone + (fulfillment === "Delivery" ? "\n*Address:* " + address + ", " + landmark + " (" + pinCode + ")" : "");
+    const shopPhone = (shop.phone || "").replace(/\D/g, "").slice(-10);
+    if (shopPhone.length === 10) { window.open("https://wa.me/91" + shopPhone + "?text=" + encodeURIComponent(waMsg), "_blank"); }
     router.push(`/track/${orderId}`);
   };
 
