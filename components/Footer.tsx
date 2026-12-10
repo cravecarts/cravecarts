@@ -42,7 +42,7 @@ export default function Footer() {
 
         <div className="border-t border-slate-900 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-slate-500 text-xs">
-            © {new Date().getFullYear()} CraveCarts. All rights reserved.
+            © 2026 CraveCarts. All rights reserved.
           </p>
           <p className="text-slate-400 text-sm font-medium">
             Managed by <span className="text-cyan-500">G-raphy and Team</span>
