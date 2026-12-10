@@ -1,16 +1,18 @@
 'use client';
 
-import { useState, use } from 'react';
+import { useState } from 'react';
 import { INITIAL_SHOPS, INITIAL_MENU_ITEMS, INITIAL_ADMIN_SETTINGS } from '@/lib/mockStore';
 import { CartItem } from '@/types';
 import { compressImage, isRestrictedContent, validatePinCode, validateIndianMobile } from '@/lib/utils';
 import { MapPin, Upload, ShoppingBag, Truck, Store, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 
-export default function ShopPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function ShopPage() {
+  const params = useParams();
+  const id = (params?.id as string) || '';
+
   const router = useRouter();
   const shop = INITIAL_SHOPS.find(s => s.id === id) || INITIAL_SHOPS[0];
   const items = INITIAL_MENU_ITEMS.filter(i => i.shop_id === shop.id);
