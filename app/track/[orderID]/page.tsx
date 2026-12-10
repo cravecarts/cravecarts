@@ -1,11 +1,14 @@
 'use client';
 
-import { use, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import MapComponent from '@/components/MapComponent';
 import { Phone, CheckCircle2, Clock, MapPin, Truck } from 'lucide-react';
 
-export default function OrderTrackingPage({ params }: { params: Promise<{ orderID: string }> }) {
-  const { orderID } = use(params);
+export default function OrderTrackingPage() {
+  const params = useParams();
+  const orderID = (params?.orderID as string) || 'ORD-101';
+
   const [currentStep, setCurrentStep] = useState(2); // 1: Confirmed, 2: Preparing, 3: Out for Delivery, 4: Delivered
   const [etaMinutes, setEtaMinutes] = useState(18);
 
