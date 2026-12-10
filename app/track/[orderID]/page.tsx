@@ -1,11 +1,10 @@
-'use client';
-
-import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
-import MapComponent from '@/components/MapComponent';
-import { Phone, CheckCircle2, Clock, MapPin, Truck } from 'lucide-react';
-
-export default function OrderTrackingPage() {
+"use client";
+import { useState, useEffect, Suspense } from "react";
+import { useParams } from "next/navigation";
+import MapComponent from "@/components/MapComponent";
+import { Phone, CheckCircle2, Clock, MapPin, Truck } from "lucide-react";
+export default function OrderTrackingPage() { return <Suspense fallback={<div>Loading...</div>}><OrderTrackingContent /></Suspense>; }
+function OrderTrackingContent() {
   const params = useParams();
   const orderID = (params?.orderID as string) || 'ORD-101';
 

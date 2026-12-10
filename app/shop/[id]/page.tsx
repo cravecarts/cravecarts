@@ -1,15 +1,14 @@
-'use client';
-
-import { useState } from 'react';
-import { INITIAL_SHOPS, INITIAL_MENU_ITEMS, INITIAL_ADMIN_SETTINGS } from '@/lib/mockStore';
-import { CartItem } from '@/types';
-import { compressImage, isRestrictedContent, validatePinCode, validateIndianMobile } from '@/lib/utils';
-import { MapPin, Upload, ShoppingBag, Truck, Store, ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
-import { toast } from 'react-hot-toast';
-import { useRouter, useParams } from 'next/navigation';
-
-export default function ShopPage() {
+"use client";
+import { useState, Suspense } from "react";
+import { INITIAL_SHOPS, INITIAL_MENU_ITEMS, INITIAL_ADMIN_SETTINGS } from "@/lib/mockStore";
+import { CartItem } from "@/types";
+import { compressImage, isRestrictedContent, validatePinCode, validateIndianMobile } from "@/lib/utils";
+import { MapPin, Upload, ShoppingBag, Truck, Store, ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { toast } from "react-hot-toast";
+import { useRouter, useParams } from "next/navigation";
+export default function ShopPage() { return <Suspense fallback={<div>Loading...</div>}><ShopContent /></Suspense>; }
+function ShopContent() {
   const params = useParams();
   const id = (params?.id as string) || '';
 
