@@ -10,6 +10,26 @@ function OrderTrackingContent() {
 
   const [currentStep, setCurrentStep] = useState(2); // 1: Confirmed, 2: Preparing, 3: Out for Delivery, 4: Delivered
   const [etaMinutes, setEtaMinutes] = useState(18);
+  useEffect(() => {
+    const checkStatus = () => {
+      fetch("https://script.google.com/macros/s/AKfycbw2lQCTezY8wm2r8giNtHJwcvVx9btLgSCzc6EDG3pZMCHF8vnCMa4bmYT5Kycg68vkjQ/exec")
+        .then(r => r.json())
+        .then(data => {
+          if (Array.isArray(data)) {
+            const found = data.find((o: any) => o.id === orderID);
+            if (found) {
+              if (found.status === "Delivered") setCurrentStep(4);
+              else if (found.status === "OutForDelivery") setCurrentStep(3);
+              else setCurrentStep(2);
+            }
+          }
+        })
+        .catch(() => {});
+    };
+    checkStatus();
+    const sIv = setInterval(checkStatus, 10000);
+    return () => clearInterval(sIv);
+  }, [orderID]);
 
   useEffect(() => {
     const timer = setInterval(() => {

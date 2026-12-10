@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Truck, MapPin, Store, Share2, Phone, CheckCircle, Navigation } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -28,7 +28,22 @@ const MOCK_DISPATCH_ORDERS = [
 ];
 
 export default function DeliveryPortal() {
-  const [orders, setOrders] = useState(MOCK_DISPATCH_ORDERS);
+  const [orders, setOrders] = useState<any[]>([]);
+  useEffect(() => {
+    const loadOrders = () => {
+      fetch("https://script.google.com/macros/s/AKfycbw2lQCTezY8wm2r8giNtHJwcvVx9btLgSCzc6EDG3pZMCHF8vnCMa4bmYT5Kycg68vkjQ/exec")
+        .then(r => r.json())
+        .then(data => {
+          if (Array.isArray(data)) {
+            setOrders(data.filter((o: any) => o.id && o.status !== "Delivered"));
+          }
+        })
+        .catch(() => {});
+    };
+    loadOrders();
+    const iv = setInterval(loadOrders, 10000);
+    return () => clearInterval(iv);
+  }, []);
   const [isRiderMode, setIsRiderMode] = useState(false);
   const [activeRide, setActiveRide] = useState<string | null>(null);
 
@@ -41,6 +56,7 @@ export default function DeliveryPortal() {
 
   const startRide = (orderId: string) => {
     setActiveRide(orderId);
+    fetch("https://script.google.com/macros/s/AKfycbw2lQCTezY8wm2r8giNtHJwcvVx9btLgSCzc6EDG3pZMCHF8vnCMa4bmYT5Kycg68vkjQ/exec?action=update&id=" + encodeURIComponent(orderId) + "&status=OutForDelivery").catch(() => {});
     setIsRiderMode(true);
     toast.success('Live GPS tracking started. Drive safe!');
 
@@ -61,6 +77,7 @@ export default function DeliveryPortal() {
     setOrders(prev => prev.filter(o => o.id !== orderId));
     setIsRiderMode(false);
     setActiveRide(null);
+    fetch("https://script.google.com/macros/s/AKfycbw2lQCTezY8wm2r8giNtHJwcvVx9btLgSCzc6EDG3pZMCHF8vnCMa4bmYT5Kycg68vkjQ/exec?action=update&id=" + encodeURIComponent(orderId) + "&status=Delivered").catch(() => {});
     toast.success('Order marked as DELIVERED!');
   };
 

@@ -91,6 +91,22 @@ function ShopContent() {
     }
 
     const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
+    fetch("https://script.google.com/macros/s/AKfycbw2lQCTezY8wm2r8giNtHJwcvVx9btLgSCzc6EDG3pZMCHF8vnCMa4bmYT5Kycg68vkjQ/exec", {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({
+        id: orderId,
+        shop: shop.name,
+        pickup: shop.address || "Japla",
+        customer: "Customer (" + customerPhone + ")",
+        address: fulfillment === "Delivery" ? (address + ", " + landmark + " (" + pincode + ")") : "Shop Pickup",
+        total: grandTotal,
+        payment: paymentMethod,
+        status: "ReadyForDispatch",
+        phone: customerPhone
+      })
+    }).catch(() => {});
     toast.success('Order placed successfully!');
     const itemsList = shop.order_mode === "Menu" ? cart.map((i: any) => "� " + i.name + " x" + i.quantity + " = Rs." + (i.price * i.quantity)).join("\n") : ("List Note: " + (listNote || "Photo List Attached"));
     const waMsg = "*New CraveCarts Order (" + orderId + ")*\n*Shop:* " + shop.name + "\n*Mode:* " + fulfillment + "\n*Payment:* " + paymentMethod + (utr ? " (UTR: " + utr + ")" : "") + "\n\n*Items:*\n" + itemsList + "\n\n*Total:* Rs." + grandTotal + "\n*Customer Phone:* " + customerPhone + (fulfillment === "Delivery" ? "\n*Address:* " + address + ", " + landmark + " (" + pinCode + ")" : "");
