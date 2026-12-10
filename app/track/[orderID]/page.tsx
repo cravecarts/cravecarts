@@ -12,7 +12,7 @@ function OrderTrackingContent() {
   const [etaMinutes, setEtaMinutes] = useState(18);
   useEffect(() => {
     const checkStatus = () => {
-      fetch("https://script.google.com/macros/s/AKfycbw2lQCTezY8wm2r8giNtHJwcvVx9btLgSCzc6EDG3pZMCHF8vnCMa4bmYT5Kycg68vkjQ/exec")
+      fetch("https://script.google.com/macros/s/AKfycbyZqAMTcRVJOsizs61aFhKCGKE5T96o7zuLhLj3d4saVbm5hySRkXd4dNaPnZg5VsGXkw/exec")
         .then(r => r.json())
         .then(data => {
           if (Array.isArray(data)) {
