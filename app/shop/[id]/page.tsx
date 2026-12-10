@@ -94,28 +94,25 @@ function ShopContent() {
     const itemsSummary = shop.order_mode === "Menu"
       ? cart.map((i: any) => i.name + " x" + i.quantity).join(", ")
       : ("Kirana List: " + (listNote || "Photo Attached"));
-    fetch("https://script.google.com/macros/s/AKfycbw2lQCTezY8wm2r8giNtHJwcvVx9btLgSCzc6EDG3pZMCHF8vnCMa4bmYT5Kycg68vkjQ/exec", {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify({
-        id: orderId,
-        shop: shop.name,
-        pickup: (shop as Record<string, any>).location || "Japla",
-        customer: "Customer (" + customerPhone + ")",
-        address: fulfillment === "Delivery" ? (address + ", " + landmark + " (" + pinCode + ")") : "Shop Pickup",
-        total: grandTotal,
-        payment: paymentMethod,
-        status: "ReadyForDispatch",
-        phone: customerPhone,
-        items: itemsSummary
-      })
-    }).catch(() => {});
+    const params = new URLSearchParams({
+      action: "add",
+      id: orderId,
+      shop: shop.name,
+      pickup: (shop as Record<string, any>).location || "Japla",
+      customer: "Customer (" + customerPhone + ")",
+      address: fulfillment === "Delivery" ? (address + ", " + landmark + " (" + pinCode + ")") : "Shop Pickup",
+      total: String(grandTotal),
+      payment: paymentMethod,
+      status: "ReadyForDispatch",
+      phone: customerPhone,
+      items: itemsSummary
+    });
+    fetch("https://script.google.com/macros/s/AKfycbw2lQCTezY8wm2r8giNtHJwcvVx9btLgSCzc6EDG3pZMCHF8vnCMa4bmYT5Kycg68vkjQ/exec?" + params.toString(), { mode: "no-cors" }).catch(() => {});
     toast.success('Order placed successfully!');
     const itemsList = shop.order_mode === "Menu" ? cart.map((i: any) => "� " + i.name + " x" + i.quantity + " = Rs." + (i.price * i.quantity)).join("\n") : ("List Note: " + (listNote || "Photo List Attached"));
     const waMsg = "*New CraveCarts Order (" + orderId + ")*\n*Shop:* " + shop.name + "\n*Mode:* " + fulfillment + "\n*Payment:* " + paymentMethod + (utr ? " (UTR: " + utr + ")" : "") + "\n\n*Items:*\n" + itemsList + "\n\n*Total:* Rs." + grandTotal + "\n*Customer Phone:* " + customerPhone + (fulfillment === "Delivery" ? "\n*Address:* " + address + ", " + landmark + " (" + pinCode + ")" : "");
     const shopPhone = (shop.phone || "").replace(/\D/g, "").slice(-10);
-    if (shopPhone.length === 10) { window.open("https://wa.me/91" + shopPhone + "?text=" + encodeURIComponent(waMsg), "_blank"); }
+    if (shopPhone.length === 10) { window.location.href = `/track/${orderId}`; }
     router.push(`/track/${orderId}`);
   };
 
