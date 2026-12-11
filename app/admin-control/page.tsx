@@ -54,6 +54,7 @@ export default function AdminControlPage() {
   const [menuText, setMenuText] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
   const [newAdminPass, setNewAdminPass] = useState("");
+  const [passNotice, setPassNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
     try {
@@ -174,11 +175,19 @@ export default function AdminControlPage() {
 
   function updateAdminPassword(e: React.FormEvent) {
     e.preventDefault();
-    if (newAdminPass.trim().length < 6) return;
+    if (newAdminPass.trim().length < 6) {
+      setPassNotice({ type: "err", text: "Password kam se kam 6 characters ka hona chahiye." });
+      setTimeout(() => setPassNotice(null), 4000);
+      return;
+    }
     localStorage.setItem("crave_admin_password", newAdminPass.trim());
     setNewAdminPass("");
-    setStatusMsg("Admin Password update ho gaya!");
-    setTimeout(() => setStatusMsg(""), 3000);
+    setPassNotice({ type: "ok", text: "Password successfully changed!" });
+    setStatusMsg("Password successfully changed!");
+    setTimeout(() => {
+      setStatusMsg("");
+      setPassNotice(null);
+    }, 4500);
   }
 
   const totalOrdersCount = ordersList.length;
@@ -683,6 +692,7 @@ export default function AdminControlPage() {
         onSubmit={updateAdminPassword}
         className="rounded-2xl border border-slate-800 bg-slate-900 p-5 flex flex-wrap items-center gap-3"
       >
+        <div className="w-full flex flex-wrap items-center gap-3">
         <input
           type="password"
           value={newAdminPass}
@@ -696,8 +706,22 @@ export default function AdminControlPage() {
         >
           Change Admin Password
         </button>
+      </div>
+        {passNotice && (
+          <div
+            className={`w-full rounded-xl px-3.5 py-2 text-xs font-extrabold border ${
+              passNotice.type === "ok"
+                ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
+                : "bg-rose-500/20 border-rose-400/50 text-rose-300"
+            }`}
+          >
+            {passNotice.type === "ok" ? "? " : "?? "}
+            {passNotice.text}
+          </div>
+        )}
       </form>
     </div>
   );
 }
+
 
