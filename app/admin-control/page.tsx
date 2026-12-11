@@ -1,223 +1,702 @@
 ﻿"use client";
-import React, { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { playOrderSound } from "@/lib/orderSounds";
 
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyZqAMTcRVJOsizs61aFhKCGKE5T96o7zuLhLj3d4saVbm5hySRkXd4dNaPnZg5VsGXkw/exec";
-
-function formatIndianWA(rawPhone: string): string {
-  const digits = String(rawPhone || "").replace(/[^0-9]/g, "");
-  if (digits.length === 10) return "91" + digits;
-  return digits;
+interface ShopRecord {
+  id: string;
+  name: string;
+  category: string;
+  address: string;
+  whatsapp?: string;
+  photo?: string;
+  status?: "Approved" | "Denied" | "Blacklisted";
+  isOpen?: boolean;
+  isDemo?: boolean;
+  items?: { name: string; price: number }[];
 }
 
-function AdminApprovalContent() {
-  const searchParams = useSearchParams();
-  const shopId = searchParams.get("shopId") || "";
-  const action = searchParams.get("action") || "";
-  const shopName = searchParams.get("name") || shopId;
-  const paramPhone = searchParams.get("phone") || "";
+interface AnalyticsState {
+  totalViews: number;
+  uniqueVisitors: number;
+  appDownloads: number;
+  dailyViews: Record<string, number>;
+  recentLogs: { path: string; device: string; time: string; event: string }[];
+}
 
-  const [shopPhone, setShopPhone] = useState(paramPhone);
-  const [statusMsg, setStatusMsg] = useState("Ready for Admin Verification");
-  const [lastDecision, setLastDecision] = useState<"APPROVED" | "DENIED" | "BLACKLISTED" | "">("");
-  const [processing, setProcessing] = useState(false);
+const ADMIN_EMAIL = "support.cravecarts@gmail.com";
+const DEFAULT_PASS = "CraveAdmin@2026";
 
-  function buildShopkeeperWALink(decision: "APPROVED" | "DENIED" | "BLACKLISTED", phoneToUse: string) {
-    const waNum = formatIndianWA(phoneToUse);
-    if (!waNum) return "";
-    let msg = "";
-    if (decision === "APPROVED") {
-      msg =
-        `*Congratulations ${shopName}!*\n` +
-        `Aapki dukan (ID: *${shopId}*) *CraveCarts* par *APPROVE* ho gayi hai aur ab live hai: https://cravecarts.vercel.app\n\n` +
-        `Note: CraveCarts Terms & Conditions ke mutabik cigarette, tobacco, ya koi bhi illegal item bechna ya Delivery Boy se mangwana sakht mana hai.`;
-    } else if (decision === "BLACKLISTED") {
-      msg =
-        `*BLACKLIST NOTICE - CraveCarts*\n` +
-        `Shop: *${shopName}* (ID: *${shopId}*)\n` +
-        `CraveCarts ke Terms & Conditions ka ulanghan (restricted/illegal item ya delivery misuse) karne ke karan aapki dukan ko website se *permanently BLACKLIST* kar diya gaya hai. CraveCarts ya team kisi bhi gair-kanooni gatividhi ki zimmedari nahi leti.`;
-    } else {
-      msg =
-        `*Verification Update - CraveCarts*\n` +
-        `Namaste *${shopName}* (ID: *${shopId}*), abhi aapka shop registration *DENIED (Reject)* kiya gaya hai. Kripya sahi details aur Terms & Conditions ke saath dobara apply karein.`;
-    }
-    return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
-  }
+export default function AdminControlPage() {
+  const [authorized, setAuthorized] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
-  async function applyDecision(decision: "APPROVED" | "DENIED" | "BLACKLISTED", autoOpenWA = false) {
-    if (!shopId) return;
-    setProcessing(true);
-    let resolvedPhone = shopPhone;
-    try {
-      const res = await fetch(
-        `${SCRIPT_URL}?action=setShopStatus&shopId=${encodeURIComponent(shopId)}&status=${decision}`,
-        { cache: "no-store" }
-      );
-      const data = await res.json();
-      if (data?.phone) {
-        resolvedPhone = String(data.phone);
-        setShopPhone(resolvedPhone);
-      }
-    } catch {}
+  const [analytics, setAnalytics] = useState<AnalyticsState>({
+    totalViews: 0,
+    uniqueVisitors: 0,
+    appDownloads: 0,
+    dailyViews: {},
+    recentLogs: [],
+  });
+  const [reviewCount, setReviewCount] = useState(0);
+  const [todayVisits, setTodayVisits] = useState(1);
+  const [ordersList, setOrdersList] = useState<any[]>([]);
+  const [commissionRate, setCommissionRate] = useState<number>(10);
 
-    setLastDecision(decision);
-    setProcessing(false);
-
-    if (decision === "APPROVED") {
-      playOrderSound("delivered");
-      setStatusMsg(`APPROVED: ${shopName} (${shopId}) ab live hai!`);
-    } else if (decision === "BLACKLISTED") {
-      playOrderSound("cancelled");
-      setStatusMsg(`BLACKLISTED: ${shopName} (${shopId}) ko permanently block kar diya gaya hai.`);
-    } else {
-      playOrderSound("cancelled");
-      setStatusMsg(`DENIED: ${shopName} (${shopId}) ka request reject kar diya gaya hai.`);
-    }
-
-    const waUrl = buildShopkeeperWALink(decision, resolvedPhone);
-    if (autoOpenWA && waUrl && typeof window !== "undefined") {
-      window.open(waUrl, "_blank");
-    }
-  }
+  const [shops, setShops] = useState<ShopRecord[]>([]);
+  const [messages, setMessages] = useState<{ type: string; name?: string; text: string; date: string }[]>([]);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("Hotels & Food");
+  const [address, setAddress] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [photo, setPhoto] = useState("");
+  const [menuText, setMenuText] = useState("");
+  const [statusMsg, setStatusMsg] = useState("");
+  const [newAdminPass, setNewAdminPass] = useState("");
 
   useEffect(() => {
-    if (shopId && (action === "APPROVED" || action === "DENIED" || action === "BLACKLISTED")) {
-      applyDecision(action, true);
-    }
-  }, [shopId, action]);
-
-  const notifyUrl = lastDecision ? buildShopkeeperWALink(lastDecision, shopPhone) : "";
-
-  return (
-    <div className="min-h-screen bg-[#0B132B] text-white px-4 py-10">
-      <div className="max-w-lg mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
-        <h1 className="text-xl font-bold text-white">CraveCarts Admin Verification &amp; Blacklist</h1>
-        {shopId ? (
-          <>
-            <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-1">
-              <p className="text-xs text-slate-400">Shop Verification Control</p>
-              <p className="text-lg font-bold text-emerald-400">{shopName}</p>
-              <p className="text-xs text-slate-400">ID: {shopId} {shopPhone ? `| WhatsApp: ${shopPhone}` : ""}</p>
-            </div>
-
-            <p className="text-sm font-medium text-cyan-300">{processing ? "Updating Google Sheet..." : statusMsg}</p>
-
-            <div className="grid grid-cols-3 gap-2.5">
-              <button
-                type="button"
-                onClick={() => applyDecision("APPROVED", true)}
-                className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-2.5 rounded-xl text-xs sm:text-sm"
-              >
-                Accept
-              </button>
-              <button
-                type="button"
-                onClick={() => applyDecision("DENIED", true)}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2.5 rounded-xl text-xs sm:text-sm"
-              >
-                Denied
-              </button>
-              <button
-                type="button"
-                onClick={() => applyDecision("BLACKLISTED", true)}
-                className="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm"
-              >
-                Blacklist
-              </button>
-            </div>
-
-            {notifyUrl && (
-              <a
-                href={notifyUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="block w-full text-center bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-bold py-3 rounded-xl text-sm"
-              >
-                Send Automatic WhatsApp Notification to Shopkeeper
-              </a>
-            )}
-          </>
-        ) : (
-          <p className="text-sm text-slate-400">
-            WhatsApp par aane wale Shop Verification link par click karne par yahan se Accept, Denied, ya Blacklist kar sakte hain aur shopkeeper ko WhatsApp notification bhej sakte hain.
-          </p>
-        )}
-        <div className="pt-2 flex justify-between text-sm">
-          <Link href="/terms" className="text-cyan-400 hover:underline">Terms &amp; Conditions</Link>
-          <Link href="/" className="text-emerald-400 hover:underline">Back to Home</Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
-function AdminAuthWrapper({ children }: { children: React.ReactNode }) {
-  const [authorized, setAuthorized] = React.useState(false);
-  const [email, setEmail] = React.useState("");
-  const [pass, setPass] = React.useState("");
-  const [err, setErr] = React.useState("");
-
-  React.useEffect(() => {
     try {
-      if (sessionStorage.getItem("crave_admin_auth") === "true") setAuthorized(true);
+      const rawStats = JSON.parse(localStorage.getItem("crave_analytics_data") || "{}");
+      setAnalytics({
+        totalViews: Number(rawStats.totalViews || 1),
+        uniqueVisitors: Number(rawStats.uniqueVisitors || 1),
+        appDownloads: Number(rawStats.appDownloads || 0),
+        dailyViews: rawStats.dailyViews || {},
+        recentLogs: Array.isArray(rawStats.recentLogs) ? rawStats.recentLogs : [],
+      });
+      const tKey = new Date().toISOString().slice(0, 10);
+      setTodayVisits(Number((rawStats.dailyViews || {})[tKey] || 1));
+
+      const savedShops = JSON.parse(localStorage.getItem("crave_custom_shops") || "[]");
+      if (Array.isArray(savedShops)) setShops(savedShops);
+
+      const msgs = JSON.parse(localStorage.getItem("crave_user_feedbacks") || "[]");
+      if (Array.isArray(msgs)) setMessages(msgs);
+
+      const ratingsMap = JSON.parse(localStorage.getItem("crave_shop_ratings_map") || "{}");
+      const totalRevs = Object.values(ratingsMap).reduce(
+        (acc: number, item: any) => acc + Number(item?.count || 0),
+        0
+      );
+      setReviewCount(totalRevs);
+
+      const orders = JSON.parse(localStorage.getItem("crave_orders") || "[]");
+      if (Array.isArray(orders)) setOrdersList(orders);
+
+      const savedRate = Number(localStorage.getItem("crave_commission_rate"));
+      if (savedRate > 0) setCommissionRate(savedRate);
     } catch {}
   }, []);
 
-  if (authorized) return <>{children}</>;
+  function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    const expectedPass = localStorage.getItem("crave_admin_password") || DEFAULT_PASS;
+    if (email.trim().toLowerCase() === ADMIN_EMAIL && password === expectedPass) {
+      setAuthorized(true);
+    } else {
+      setError("Access Denied: Galat Admin Email ya Password!");
+    }
+  }
+
+  function handleAddShop(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim() || !address.trim()) return;
+
+    const parsedItems = menuText
+      .split("\n")
+      .map((line) => {
+        const parts = line.split("-");
+        if (parts.length < 2) return null;
+        const itemName = parts[0].trim();
+        const price = Number(parts[1].replace(/[^0-9.]/g, ""));
+        return itemName && price > 0 ? { name: itemName, price } : null;
+      })
+      .filter(Boolean) as { name: string; price: number }[];
+
+    const newShop: ShopRecord = {
+      id: `custom-${Date.now()}`,
+      name: name.trim(),
+      category,
+      address: address.trim(),
+      whatsapp: whatsapp.trim(),
+      photo: photo.trim(),
+      status: "Approved",
+      isOpen: true,
+      isDemo: false,
+      items: parsedItems,
+    };
+
+    const updated = [newShop, ...shops];
+    setShops(updated);
+    localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    setName("");
+    setAddress("");
+    setWhatsapp("");
+    setPhoto("");
+    setMenuText("");
+    setStatusMsg("Asli shop successfully add & approve ho gayi!");
+    setTimeout(() => setStatusMsg(""), 3000);
+  }
+
+  function updateShopStatus(id: string, nextStatus: "Approved" | "Denied" | "Blacklisted") {
+    const updated = shops.map((s) =>
+      s.id === id ? { ...s, status: nextStatus, isOpen: nextStatus === "Approved" } : s
+    );
+    setShops(updated);
+    localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    setStatusMsg(`Shop status updated to ${nextStatus}`);
+    setTimeout(() => setStatusMsg(""), 2500);
+  }
+
+  function removeShop(id: string) {
+    const updated = shops.filter((s) => s.id !== id);
+    setShops(updated);
+    localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+  }
+
+  function updateOrderStatus(idx: number, nextStatus: "Delivered" | "Cancelled" | "Pending") {
+    const updated = ordersList.map((ord, i) =>
+      i === idx ? { ...ord, status: nextStatus } : ord
+    );
+    setOrdersList(updated);
+    localStorage.setItem("crave_orders", JSON.stringify(updated));
+    setStatusMsg(`Order status updated to ${nextStatus}`);
+    setTimeout(() => setStatusMsg(""), 2500);
+  }
+
+  function saveCommissionRate(nextRate: number) {
+    const clean = Math.max(0, Math.min(100, Number(nextRate) || 0));
+    setCommissionRate(clean);
+    localStorage.setItem("crave_commission_rate", String(clean));
+  }
+
+  function updateAdminPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (newAdminPass.trim().length < 6) return;
+    localStorage.setItem("crave_admin_password", newAdminPass.trim());
+    setNewAdminPass("");
+    setStatusMsg("Admin Password update ho gaya!");
+    setTimeout(() => setStatusMsg(""), 3000);
+  }
+
+  const totalOrdersCount = ordersList.length;
+  const deliveredOrders = ordersList.filter(
+    (o) => String(o?.status || "").toLowerCase() === "delivered"
+  );
+  const cancelledOrders = ordersList.filter(
+    (o) => String(o?.status || "").toLowerCase() === "cancelled"
+  );
+  const deliveredRevenue = deliveredOrders.reduce(
+    (sum, o) => sum + (Number(o?.total || o?.grandTotal || o?.amount || 0) || 0),
+    0
+  );
+  const totalCommissionEarned = Math.round((deliveredRevenue * commissionRate) / 100);
+
+  
+  const estReach = analytics.totalViews * 3 + analytics.uniqueVisitors * 5;
+
+  const milestoneChecks = [
+    true,
+    true,
+    shops.length > 0,
+    reviewCount > 0,
+    analytics.appDownloads > 0,
+    ordersList.length > 0,
+  ];
+  const progressPercent = Math.round(
+    (milestoneChecks.filter(Boolean).length / milestoneChecks.length) * 100
+  );
+
+  if (!authorized) {
+    return (
+      <div className="min-h-[75vh] flex items-center justify-center p-4">
+        <form
+          onSubmit={handleLogin}
+          className="w-full max-w-md rounded-3xl border border-cyan-500/40 bg-slate-900 p-6 text-white space-y-4 shadow-2xl"
+        >
+          <div className="space-y-1">
+            <span className="inline-block rounded-full bg-cyan-500/15 border border-cyan-500/40 px-3 py-1 text-[11px] font-bold text-cyan-300">
+              🔐 Restricted Admin Access
+            </span>
+            <h1 className="text-xl font-black text-white pt-1">CraveCarts Admin Portal</h1>
+            <p className="text-xs text-slate-400">
+              Website reach, visitors, app downloads, orders, commission aur progress dekhne ke liye login karein.
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            <input
+              type="email"
+              required
+              autoComplete="off"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Admin Email"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+            />
+            <input
+              type="password"
+              required
+              autoComplete="off"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Admin Password"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+            />
+          </div>
+
+          {error && <p className="text-xs font-bold text-rose-400">{error}</p>}
+
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs py-3 transition"
+          >
+            Login to Admin Dashboard
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center p-4">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const expectedPass = localStorage.getItem("crave_admin_password") || "CraveAdmin@2026";
-          if (email.trim().toLowerCase() === "support.cravecarts@gmail.com" && pass === expectedPass) {
-            
-            setAuthorized(true);
-          } else {
-            setErr("Access Denied: Invalid Admin Email or Password.");
-          }
-        }}
-        className="w-full max-w-sm rounded-2xl border border-cyan-500/40 bg-slate-900 p-6 text-white space-y-3.5 shadow-2xl"
-      >
-        <h2 className="text-base font-extrabold text-cyan-400">?? Admin Portal Authentication</h2>
-        <p className="text-xs text-slate-400">Only authorized CraveCarts admin can access this portal.</p>
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Admin Email"
-          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+    <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-6 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-500/30 bg-slate-900 p-4">
+        <div>
+          <h1 className="text-lg font-black text-cyan-400">CraveCarts Admin &amp; Analytics Portal</h1>
+          <p className="text-xs text-slate-400">Managed by G-raphy and team • Japla (822116)</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-cyan-400"
+          >
+            ← Back to Home
+          </Link>
+          <button
+            type="button"
+            onClick={() => setAuthorized(false)}
+            className="rounded-xl bg-rose-600 hover:bg-rose-500 px-3.5 py-2 text-xs font-bold text-white"
+          >
+            Lock Admin
+          </button>
+        </div>
+      </div>
+
+      {statusMsg && (
+        <div className="rounded-xl bg-emerald-500/20 border border-emerald-500/50 px-4 py-2.5 text-xs font-bold text-emerald-300">
+          ✅ {statusMsg}
+        </div>
+      )}
+
+      {/* 1. WEBSITE REACH, VISITORS, APP DOWNLOADS & PROGRESS */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="rounded-2xl border border-cyan-500/30 bg-slate-900 p-4 space-y-1">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Website Reach</p>
+          <p className="text-2xl font-black text-white">{estReach.toLocaleString("en-IN")}</p>
+          <p className="text-[11px] text-slate-400">Total impressions &amp; views</p>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-500/30 bg-slate-900 p-4 space-y-1">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">People Visited</p>
+          <p className="text-2xl font-black text-white">{analytics.uniqueVisitors}</p>
+          <p className="text-[11px] text-slate-400">Today: {todayVisits} ({analytics.totalViews} total)</p>
+        </div>
+
+        <div className="rounded-2xl border border-amber-500/30 bg-slate-900 p-4 space-y-1">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-400">App Downloads</p>
+          <p className="text-2xl font-black text-white">{analytics.appDownloads}</p>
+          <p className="text-[11px] text-slate-400">PWA Home Screen Installs</p>
+        </div>
+
+        <div className="rounded-2xl border border-purple-500/30 bg-slate-900 p-4 space-y-1">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-purple-400">Overall Progress</p>
+          <p className="text-2xl font-black text-white">{progressPercent}%</p>
+          <p className="text-[11px] text-slate-400">{shops.length} real shops • {ordersList.length} orders</p>
+        </div>
+      </div>
+
+      {/* 2. ORDERS, DELIVERY, CANCELLATION & COMMISSION REPORT */}
+      <div className="rounded-2xl border border-emerald-500/30 bg-slate-900 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold text-emerald-400">
+              💰 Orders, Delivery &amp; Commission Report
+            </h2>
+            <p className="text-[11px] text-slate-400">
+              All over orders, delivered, cancelled aur aapka total commission hisaab
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-slate-400">Commission %:</span>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={commissionRate}
+              onChange={(e) => saveCommissionRate(Number(e.target.value))}
+              className="w-16 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-center font-bold text-cyan-300"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5">
+            <p className="text-[11px] font-bold text-slate-400 uppercase">All Over Orders</p>
+            <p className="text-2xl font-black text-white mt-0.5">{totalOrdersCount}</p>
+            <p className="text-[10px] text-slate-500">Total orders placed</p>
+          </div>
+
+          <div className="rounded-xl border border-emerald-500/30 bg-slate-950 p-3.5">
+            <p className="text-[11px] font-bold text-emerald-400 uppercase">Delivered</p>
+            <p className="text-2xl font-black text-emerald-300 mt-0.5">{deliveredOrders.length}</p>
+            <p className="text-[10px] text-slate-400">Value: ₹{deliveredRevenue.toLocaleString("en-IN")}</p>
+          </div>
+
+          <div className="rounded-xl border border-rose-500/30 bg-slate-950 p-3.5">
+            <p className="text-[11px] font-bold text-rose-400 uppercase">Cancelled</p>
+            <p className="text-2xl font-black text-rose-300 mt-0.5">{cancelledOrders.length}</p>
+            <p className="text-[10px] text-slate-400">Cancelled orders</p>
+          </div>
+
+          <div className="rounded-xl border border-amber-500/40 bg-slate-950 p-3.5">
+            <p className="text-[11px] font-bold text-amber-400 uppercase">Commission Bana</p>
+            <p className="text-2xl font-black text-amber-300 mt-0.5">₹{totalCommissionEarned.toLocaleString("en-IN")}</p>
+            <p className="text-[10px] text-slate-400">@ {commissionRate}% on delivered</p>
+          </div>
+        </div>
+
+        {ordersList.length === 0 ? (
+          <p className="text-xs text-slate-400">
+            Abhi tak koi order record nahi hua hai. Jaise hi customer order place karega, yahan list aur commission calculate ho jayega.
+          </p>
+        ) : (
+          <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+            {ordersList.map((ord, idx) => {
+              const amt = Number(ord?.total || ord?.grandTotal || ord?.amount || 0) || 0;
+              const comm = Math.round((amt * commissionRate) / 100);
+              const st = ord?.status || "Pending";
+              return (
+                <div
+                  key={ord?.id || idx}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs"
+                >
+                  <div>
+                    <p className="font-bold text-white">
+                      {ord?.shopName || "CraveCarts Order"} •{" "}
+                      <span className="text-cyan-300">₹{amt}</span>{" "}
+                      <span className="text-[11px] text-amber-300">(Comm: ₹{comm})</span>
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      Customer: {ord?.customerName || ord?.name || "Customer"} • Status:{" "}
+                      <strong
+                        className={
+                          st === "Delivered"
+                            ? "text-emerald-400"
+                            : st === "Cancelled"
+                            ? "text-rose-400"
+                            : "text-amber-300"
+                        }
+                      >
+                        {st}
+                      </strong>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => updateOrderStatus(idx, "Delivered")}
+                      className="rounded-lg bg-emerald-600/20 border border-emerald-500/40 px-2.5 py-1 text-emerald-300 font-bold"
+                    >
+                      Mark Delivered
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateOrderStatus(idx, "Cancelled")}
+                      className="rounded-lg bg-rose-600/20 border border-rose-500/40 px-2.5 py-1 text-rose-300 font-bold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 3. LAUNCH PROGRESS & LIVE VISITOR LOG */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold text-white">🚀 Launch &amp; Growth Progress</h2>
+            <span className="rounded-full bg-cyan-500/20 px-2.5 py-0.5 text-xs font-extrabold text-cyan-300">
+              {progressPercent}% Complete
+            </span>
+          </div>
+          <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-500"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <ul className="space-y-1.5 text-xs text-slate-300 pt-1">
+            <li>✅ Website &amp; PWA App Live on Vercel</li>
+            <li>✅ Multi-Theme (Default / Light / Dark) &amp; Zomato UI Ready</li>
+            <li>{shops.length > 0 ? "✅" : "⏳"} Real Local Shops Onboarded ({shops.length} added)</li>
+            <li>{reviewCount > 0 ? "✅" : "⏳"} Customer Ratings &amp; Reviews ({reviewCount} reviews)</li>
+            <li>{analytics.appDownloads > 0 ? "✅" : "⏳"} App Downloads / Installs ({analytics.appDownloads} installs)</li>
+            <li>{ordersList.length > 0 ? "✅" : "⏳"} Customer Orders Processed ({ordersList.length} orders)</li>
+          </ul>
+        </div>
+
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+          <h2 className="text-sm font-extrabold text-white">📊 Recent Visitors &amp; App Installs</h2>
+          <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+            {analytics.recentLogs.length === 0 ? (
+              <p className="text-xs text-slate-400">Abhi tak koi visitor activity record nahi hui hai.</p>
+            ) : (
+              analytics.recentLogs.map((log, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs"
+                >
+                  <div>
+                    <span className="font-bold text-cyan-300">{log.event}</span>{" "}
+                    <span className="text-slate-400">({log.path})</span>
+                    <p className="text-[10px] text-slate-500">{log.time}</p>
+                  </div>
+                  <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300">
+                    {log.device}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 4. ADD NEW REAL SHOP */}
+      <form onSubmit={handleAddShop} className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3.5">
+        <h2 className="text-sm font-extrabold text-white">+ Add Real Shop / Hotel (Bina Demo Tag ke Live Hogi)</h2>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Shop / Hotel Name"
+            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white"
+          />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white"
+          >
+            <option>Hotels &amp; Food</option>
+            <option>Sweets</option>
+            <option>Kirana &amp; Ration</option>
+            <option>Vegetables &amp; Fruits</option>
+            <option>Snacks &amp; Cold Drinks</option>
+            <option>Medical</option>
+            <option>Other</option>
+          </select>
+          <input
+            type="text"
+            required
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="Address in Japla"
+            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white"
+          />
+          <input
+            type="tel"
+            value={whatsapp}
+            onChange={(e) => setWhatsapp(e.target.value)}
+            placeholder="Shop WhatsApp Number"
+            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <input
+            type="text"
+            value={photo}
+            onChange={(e) => setPhoto(e.target.value)}
+            placeholder="Shop Photo URL OR upload original photo below"
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white"
+          />
+          <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500 hover:text-slate-950 transition">
+            <span>📸 Upload Original Photo (Gallery / Camera)</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const img = new Image();
+                  img.onload = () => {
+                    const canvas = document.createElement("canvas");
+                    const maxW = 800;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext("2d");
+                    if (ctx) {
+                      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                      setPhoto(canvas.toDataURL("image/jpeg", 0.78));
+                    }
+                  };
+                  if (typeof reader.result === "string") img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+              }}
+            />
+          </label>
+          {photo && (
+            <img src={photo} alt="Preview" className="h-28 w-48 object-cover rounded-xl border border-slate-700" />
+          )}
+        </div>
+
+        <textarea
+          rows={3}
+          value={menuText}
+          onChange={(e) => setMenuText(e.target.value)}
+          placeholder={"Menu Items (Har line me: Item Name - Price)\nChicken Biryani - 150\nPaneer Chilli - 140"}
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-white"
         />
+
+        <button
+          type="submit"
+          className="rounded-xl bg-cyan-500 hover:bg-cyan-400 px-5 py-2.5 text-xs font-extrabold text-slate-950"
+        >
+          Publish Real Shop Live
+        </button>
+      </form>
+
+      {/* 5. SHOP VERIFICATION */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+        <h2 className="text-sm font-extrabold text-white">
+          🛡️ Shop Verification &amp; Blacklist Management ({shops.length})
+        </h2>
+        {shops.length === 0 ? (
+          <p className="text-xs text-slate-400">Abhi koi nayi real shop add nahi ki gayi hai.</p>
+        ) : (
+          <div className="space-y-2">
+            {shops.map((s) => (
+              <div
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs"
+              >
+                <div>
+                  <p className="font-bold text-white">
+                    {s.name}{" "}
+                    <span className="ml-1.5 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300">
+                      {s.status || "Approved"}
+                    </span>
+                  </p>
+                  <p className="text-slate-400">
+                    {s.category} • {s.address}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => updateShopStatus(s.id, "Approved")}
+                    className="rounded-lg bg-emerald-600/20 border border-emerald-500/40 px-2.5 py-1 text-emerald-300 font-bold"
+                  >
+                    Accept
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateShopStatus(s.id, "Denied")}
+                    className="rounded-lg bg-amber-600/20 border border-amber-500/40 px-2.5 py-1 text-amber-300 font-bold"
+                  >
+                    Denied
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateShopStatus(s.id, "Blacklisted")}
+                    className="rounded-lg bg-slate-800 border border-slate-600 px-2.5 py-1 text-slate-300 font-bold"
+                  >
+                    Blacklist
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeShop(s.id)}
+                    className="rounded-lg bg-rose-600/20 border border-rose-500/40 px-2.5 py-1 text-rose-300 font-bold"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 6. CUSTOMER MESSAGES */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-extrabold text-cyan-400">
+            📩 Customer Messages &amp; Feedback ({messages.length})
+          </h2>
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.removeItem("crave_user_feedbacks");
+                setMessages([]);
+              }}
+              className="text-[11px] text-rose-400 hover:underline"
+            >
+              Clear All
+            </button>
+          )}
+        </div>
+        {messages.length === 0 ? (
+          <p className="text-xs text-slate-400">Abhi tak koi customer message nahi aaya hai.</p>
+        ) : (
+          <div className="space-y-2 max-h-60 overflow-y-auto">
+            {messages.map((m, i) => (
+              <div key={i} className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-white">
+                    {m.name || "Customer"} • <span className="text-cyan-400">{m.type}</span>
+                  </span>
+                  <span className="text-[10px] text-slate-400">{m.date}</span>
+                </div>
+                <p className="text-slate-300">{m.text}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 7. CHANGE ADMIN PASSWORD */}
+      <form
+        onSubmit={updateAdminPassword}
+        className="rounded-2xl border border-slate-800 bg-slate-900 p-5 flex flex-wrap items-center gap-3"
+      >
         <input
           type="password"
-          required
-          value={pass}
-          onChange={(e) => setPass(e.target.value)}
-          placeholder="Admin Password"
-          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+          value={newAdminPass}
+          onChange={(e) => setNewAdminPass(e.target.value)}
+          placeholder="New Admin Password (min 6 chars)"
+          className="flex-1 min-w-[200px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
         />
-        {err && <p className="text-xs text-rose-400 font-semibold">{err}</p>}
-        <button type="submit" className="w-full rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs py-2.5">
-          Unlock Admin Portal
+        <button
+          type="submit"
+          className="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 px-4 py-2 text-xs font-bold text-white"
+        >
+          Change Admin Password
         </button>
       </form>
     </div>
   );
 }
-
-function RawAdminPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0B132B] text-white p-8 text-center">Loading Admin Panel...</div>}>
-      <AdminApprovalContent />
-    </Suspense>
-  );
-}
-export default function ProtectedAdminPage() { return <AdminAuthWrapper><RawAdminPage /></AdminAuthWrapper>; }
-
-
-
