@@ -26,6 +26,7 @@ interface AnalyticsState {
 const ADMIN_EMAIL = "support.cravecarts@gmail.com";
 const DEFAULT_PASS = "CraveAdmin@2026";
 const ADMIN_OWNER_PHONE = "7209008225";
+const MASKED_OWNER_PHONE = "72*******5";
 
 export default function AdminControlPage() {
   const [authorized, setAuthorized] = useState(false);
@@ -194,7 +195,7 @@ export default function AdminControlPage() {
     setOtpInput("");
 
     const msgText = `?? CraveCarts Admin Security OTP: *${code6}*\n\nAdmin password change karne ke liye is OTP ka upyog karein (10 min valid). Agar aapne request nahi ki hai to kisi ke saath share na karein.`;
-    const waUrl = `https://wa.me/91${ADMIN_OWNER_PHONE}?text=${encodeURIComponent(msgText)}`;
+    const waUrl = `https://wa.me/91${MASKED_OWNER_PHONE}?text=${encodeURIComponent(msgText)}`;
     window.open(waUrl, "_blank", "noopener,noreferrer");
 
     // Optional Google Apps Script webhook dispatch if configured
@@ -217,7 +218,7 @@ export default function AdminControlPage() {
 
     setPassNotice({
       type: "ok",
-      text: `6-digit OTP aapke number +91 ${ADMIN_OWNER_PHONE} (WhatsApp) par bheja gaya hai. Neeche OTP dalkar verify karein.`,
+      text: `6-digit OTP aapke number +91 ${MASKED_OWNER_PHONE} (WhatsApp) par bheja gaya hai. Neeche OTP dalkar verify karein.`,
     });
   }
 
@@ -228,7 +229,7 @@ export default function AdminControlPage() {
       return;
     }
     if (!otpSent || !generatedOtp) {
-      setPassNotice({ type: "err", text: `Pehle "Send OTP to ${ADMIN_OWNER_PHONE}" par click karke OTP mangwayein.` });
+      setPassNotice({ type: "err", text: `Pehle "Send OTP to ${MASKED_OWNER_PHONE}" par click karke OTP mangwayein.` });
       return;
     }
     if (Date.now() > otpExpiry) {
@@ -238,7 +239,7 @@ export default function AdminControlPage() {
       return;
     }
     if (otpInput.trim() !== generatedOtp) {
-      setPassNotice({ type: "err", text: "Galat OTP! Kripya 7209008225 par aaya sahi 6-digit OTP dalein." });
+      setPassNotice({ type: "err", text: "Galat OTP! Kripya 72*******5 par aaya sahi 6-digit OTP dalein." });
       return;
     }
 
@@ -771,7 +772,7 @@ export default function AdminControlPage() {
           <div>
             <h3 className="text-sm font-extrabold text-white">?? Change Admin Password (OTP Protected)</h3>
             <p className="text-[11px] text-slate-400">
-              Verification OTP registered owner number <strong className="text-cyan-300">+91 {ADMIN_OWNER_PHONE}</strong> par jayega.
+              Verification OTP registered owner number <strong className="text-cyan-300">+91 {MASKED_OWNER_PHONE}</strong> par jayega.
             </p>
           </div>
           {lastChangedAt && (
@@ -794,7 +795,7 @@ export default function AdminControlPage() {
             onClick={handleSendPasswordOtp}
             className="rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 transition"
           >
-            ?? Send OTP to {ADMIN_OWNER_PHONE}
+            ?? Send OTP to {MASKED_OWNER_PHONE}
           </button>
         </div>
 
