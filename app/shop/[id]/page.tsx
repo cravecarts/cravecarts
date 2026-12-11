@@ -1,4 +1,5 @@
 "use client";
+import GpsLocationPin from "@/components/GpsLocationPin";
 import { fetchSheetApprovedShops } from "@/lib/liveShops";
 import { useState, Suspense } from "react";
 import { INITIAL_SHOPS, INITIAL_MENU_ITEMS, INITIAL_ADMIN_SETTINGS } from "@/lib/mockStore";
@@ -297,6 +298,7 @@ const itemsSummary = shop.order_mode === "Menu"
                 onChange={(e) => setAddress(e.target.value)}
                 className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
               />
+<GpsLocationPin onPinLocation={(url) => setAddress((prev: string) => prev.includes("maps.google.com") ? prev.replace(/https:\/\/maps\.google\.com\/\?q=[^\s]+/, url) : (prev.trim() ? prev.trim() + " | GPS: " + url : "GPS: " + url))} />
               <input
                 type="text"
                 placeholder="Landmark (e.g. Near JP Chowk)"

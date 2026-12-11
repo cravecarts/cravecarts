@@ -76,7 +76,7 @@ function TrackOrderContent() {
 
   const lat = step >= 4 ? 24.5345 : step === 3 ? 24.5322 : 24.5305;
   const lon = step >= 4 ? 84.0068 : step === 3 ? 84.0045 : 84.0022;
-  const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.012}%2C${lat - 0.008}%2C${lon + 0.012}%2C${lat + 0.008}&layer=mapnik&marker=${lat}%2C${lon}`;
+  const mapUrl = `https://maps.google.com/maps?q=24.5318,84.0044&t=k&z=16&output=embed - 0.012}%2C${lat - 0.008}%2C${lon + 0.012}%2C${lat + 0.008}&layer=mapnik&marker=${lat}%2C${lon}`;
 
   return (
     <div className="min-h-screen bg-[#0B132B] text-white px-4 py-8">

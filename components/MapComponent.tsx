@@ -25,7 +25,7 @@ export default function MapComponent({ lat, lng }: MapComponentProps) {
         scrolling="no"
         marginHeight={0}
         marginWidth={0}
-        src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.01}%2C${lat - 0.01}%2C${lng + 0.01}%2C${lat + 0.01}&layer=mapnik&marker=${lat}%2C${lng}`}
+        src={`https://maps.google.com/maps?q=24.5318,84.0044&t=k&z=16&output=embed - 0.01}%2C${lat - 0.01}%2C${lng + 0.01}%2C${lat + 0.01}&layer=mapnik&marker=${lat}%2C${lng}`}
       />
     </div>
   );
