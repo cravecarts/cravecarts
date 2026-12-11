@@ -23,6 +23,23 @@ function ShopContent() {
   // Cart & Checkout state
   const [cart, setCart] = useState<CartItem[]>([]);
   const [pastOrdersCount, setPastOrdersCount] = useState(0);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("cravecarts_customer_profile") || "null");
+      if (saved && typeof saved === "object") {
+        if (saved.customerName) setCustomerName(saved.customerName);
+        if (saved.customerPhone) setCustomerPhone(saved.customerPhone);
+        if (saved.address) setAddress(saved.address);
+        if (saved.landmark) setLandmark(saved.landmark);
+        if (saved.pinCode) setPinCode(saved.pinCode);
+        if (saved.customerName || saved.customerPhone) setAutoFilledProfile(true);
+      }
+    } catch {}
+  }, []);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [vegOnly, setVegOnly] = useState(false);
+  const [autoFilledProfile, setAutoFilledProfile] = useState(false);
   const [fulfillment, setFulfillment] = useState<'Delivery' | 'Pickup'>('Delivery');
   const [pickupSlot, setPickupSlot] = useState('15 min');
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'Prepaid'>('COD');
@@ -154,6 +171,12 @@ const itemsSummary = shop.order_mode === "Menu"
       items: itemsSummary
     });
     fetch("https://script.google.com/macros/s/AKfycbyZqAMTcRVJOsizs61aFhKCGKE5T96o7zuLhLj3d4saVbm5hySRkXd4dNaPnZg5VsGXkw/exec?" + params.toString(), { mode: "no-cors", keepalive: true }).catch(() => {});
+    try {
+      localStorage.setItem(
+        "cravecarts_customer_profile",
+        JSON.stringify({ customerName, customerPhone, address, landmark, pinCode })
+      );
+    } catch {}
     toast.success('Order placed successfully!');
     const itemsList = shop.order_mode === "Menu" ? cart.map((i: any) => "� " + i.name + " x" + i.quantity + " = Rs." + (i.price * i.quantity)).join("\n") : ("List Note: " + (listNote || "Photo List Attached"));
     const waMsg = "*New CraveCarts Order (" + orderId + ")*\n*Shop:* " + shop.name + "\n*Mode:* " + fulfillment + "\n*Payment:* " + paymentMethod + (utr ? " (UTR: " + utr + ")" : "") + "\n\n*Items:*\n" + itemsList + "\n\n*Total:* Rs." + grandTotal + "\n*Customer Phone:* " + customerPhone + (fulfillment === "Delivery" ? "\n*Address:* " + address + ", " + landmark + " (" + pinCode + ")" : "");
@@ -284,7 +307,21 @@ const itemsSummary = shop.order_mode === "Menu"
 
       {/* Checkout Section */}
       <form onSubmit={handleCheckout} className="card p-6 mt-8 bg-slate-900 border-slate-800 space-y-6">
-        <h2 className="text-xl font-bold text-white">Checkout Details</h2>
+        <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl font-bold text-white">Checkout Details</h2>
+                {autoFilledProfile && (
+                  <span className="rounded-full bg-cyan-950 border border-cyan-700/60 px-2.5 py-0.5 text-[11px] font-medium text-cyan-300">
+                    ✓ Saved details auto-filled
+                  </span>
+                )}
+              </div>
+              {isFirstFiveOrders && (
+                <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/50 px-3.5 py-2 text-xs font-semibold text-emerald-300">
+                  🎁 Welcome Offer Active: Order #{pastOrdersCount + 1} of 5 — Free Delivery + ₹0 Platform Fee ({Math.max(0, 4 - pastOrdersCount)} Free Orders Left)
+                </div>
+              )}
+            </div>
 
         {/* Fulfillment Mode Toggle */}
         <div className="grid grid-cols-2 gap-4">
