@@ -1,3 +1,4 @@
+﻿// v-20261211213539
 self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
