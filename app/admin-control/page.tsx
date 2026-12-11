@@ -1,6 +1,7 @@
 ﻿"use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { CATEGORY_ITEM_SUGGESTIONS } from "@/lib/catalogSuggestions";
 
 interface ShopRecord {
   id: string;
@@ -60,6 +61,9 @@ export default function AdminControlPage() {
   const [whatsapp, setWhatsapp] = useState("");
   const [photo, setPhoto] = useState("");
   const [menuText, setMenuText] = useState("");
+  const [itemSearch, setItemSearch] = useState("");
+  const [itemPriceInput, setItemPriceInput] = useState("");
+  const [addedItemsList, setAddedItemsList] = useState<{ name: string; price: number }[]>([]);
   const [statusMsg, setStatusMsg] = useState("");
   const [newAdminPass, setNewAdminPass] = useState("");
   const [showNewPass, setShowNewPass] = useState(false);
@@ -177,7 +181,7 @@ export default function AdminControlPage() {
     e.preventDefault();
     if (!name.trim() || !address.trim()) return;
 
-    const parsedItems = menuText
+    const typedItems = menuText
       .split("\n")
       .map((line) => {
         const parts = line.split("-");
@@ -187,6 +191,7 @@ export default function AdminControlPage() {
         return itemName && price > 0 ? { name: itemName, price } : null;
       })
       .filter(Boolean) as { name: string; price: number }[];
+    const parsedItems = [...addedItemsList, ...typedItems];
 
     const newShop: ShopRecord = {
       id: `custom-${Date.now()}`,
@@ -209,6 +214,9 @@ export default function AdminControlPage() {
     setWhatsapp("");
     setPhoto("");
     setMenuText("");
+    setAddedItemsList([]);
+    setItemSearch("");
+    setItemPriceInput("");
     setStatusMsg("Asli shop successfully add & approve ho gayi!");
     setTimeout(() => setStatusMsg(""), 3000);
   }
@@ -734,7 +742,7 @@ export default function AdminControlPage() {
 
       {/* 4. ADD NEW REAL SHOP */}
       <form onSubmit={handleAddShop} className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3.5">
-        <h2 className="text-sm font-extrabold text-white">+ Add Real Shop / Hotel (Bina Demo Tag ke Live Hogi)</h2>
+        <h2 className="text-sm font-extrabold text-white">+ Add Shop / Hotel</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
@@ -818,19 +826,94 @@ export default function AdminControlPage() {
           )}
         </div>
 
-        <textarea
-          rows={3}
-          value={menuText}
-          onChange={(e) => setMenuText(e.target.value)}
-          placeholder={"Menu Items (Har line me: Item Name - Price)\nChicken Biryani - 150\nPaneer Chilli - 140"}
-          className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-white"
-        />
+        <div className="rounded-xl border border-slate-700 bg-slate-950 p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-extrabold text-cyan-300">
+              ?? Add Items ({category}) � Naam select/type karein aur apna Price (?) dalein
+            </span>
+            <span className="text-[11px] text-slate-400">{addedItemsList.length} items added</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              list="crave-category-items-list"
+              value={itemSearch}
+              onChange={(e) => setItemSearch(e.target.value)}
+              placeholder="Item ka naam likhein ya list se chunein..."
+              className="flex-1 min-w-[200px] rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+            />
+            <datalist id="crave-category-items-list">
+              {(CATEGORY_ITEM_SUGGESTIONS[category] || []).map((sug) => (
+                <option key={sug} value={sug} />
+              ))}
+            </datalist>
+
+            <input
+              type="number"
+              min={1}
+              value={itemPriceInput}
+              onChange={(e) => setItemPriceInput(e.target.value)}
+              placeholder="Price ?"
+              className="w-28 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                const cleanName = itemSearch.trim();
+                const cleanPrice = Number(itemPriceInput);
+                if (!cleanName || !(cleanPrice > 0)) return;
+                setAddedItemsList((prev) => [...prev, { name: cleanName, price: cleanPrice }]);
+                setItemSearch("");
+                setItemPriceInput("");
+              }}
+              className="rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2 text-xs font-extrabold text-slate-950"
+            >
+              + Add Item
+            </button>
+          </div>
+
+          {/* Quick-tap suggestions for current category */}
+          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+            {(CATEGORY_ITEM_SUGGESTIONS[category] || []).slice(0, 18).map((sug) => (
+              <button
+                key={sug}
+                type="button"
+                onClick={() => setItemSearch(sug)}
+                className="rounded-lg border border-slate-800 bg-slate-900 hover:border-cyan-400 px-2.5 py-1 text-[11px] text-slate-300"
+              >
+                + {sug}
+              </button>
+            ))}
+          </div>
+
+          {addedItemsList.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1 border-t border-slate-800">
+              {addedItemsList.map((it, idx) => (
+                <span
+                  key={idx}
+                  className="inline-flex items-center gap-2 rounded-lg bg-cyan-500/15 border border-cyan-500/40 px-2.5 py-1 text-xs font-bold text-cyan-200"
+                >
+                  {it.name} � ?{it.price}
+                  <button
+                    type="button"
+                    onClick={() => setAddedItemsList((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-rose-400 hover:text-rose-300 font-black"
+                  >
+                    �
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
 
         <button
           type="submit"
           className="rounded-xl bg-cyan-500 hover:bg-cyan-400 px-5 py-2.5 text-xs font-extrabold text-slate-950"
         >
-          Publish Real Shop Live
+          Publish Shop
         </button>
       </form>
 
