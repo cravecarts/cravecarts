@@ -193,48 +193,7 @@ export default function ThreeLineMenuDrawer() {
             </div>
 
             {/* Admin Login Sheet */}
-            {sheet === "admin-login" && (
-              <form
-                onSubmit={handleAdminSubmit}
-                className="rounded-2xl bg-slate-950 text-white p-4 space-y-3 border-2 border-cyan-400 shadow-xl"
-              >
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-extrabold text-cyan-400">🔐 Admin Portal Login</h4>
-                  <button
-                    type="button"
-                    onClick={() => setSheet(null)}
-                    className="rounded-lg bg-slate-800 px-2 py-0.5 text-xs text-slate-300"
-                  >
-                    ✕ Close
-                  </button>
-                </div>
-                <input
-                  type="email"
-                  required
-                  autoComplete="off"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="User ID"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
-                />
-                <input
-                  type="password"
-                  required
-                  autoComplete="off"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Admin Password"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
-                />
-                {authError && <p className="text-[11px] text-rose-400 font-bold">{authError}</p>}
-                <button
-                  type="submit"
-                  className="w-full rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs py-2.5"
-                >
-                  Verify &amp; Open Admin Portal
-                </button>
-              </form>
-            )}
+            
 
             {/* Contact Us Sheet (Strictly 2 Fields: 1st Name, 2nd Message) */}
             {sheet === "contact" && (
