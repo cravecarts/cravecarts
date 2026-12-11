@@ -1,170 +1,198 @@
-'use client';
+"use client";
+import React, { useState } from "react";
+import Link from "next/link";
+import { getAutoItemImage } from "@/lib/itemImages";
 
-import { useState } from 'react';
-import { validateIndianMobile } from '@/lib/utils';
-import { toast } from 'react-hot-toast';
-import { CheckCircle2, Store } from 'lucide-react';
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyZqAMTcRVJOsizs61aFhKCGKE5T96o7zuLhLj3d4saVbm5hySRkXd4dNaPnZg5VsGXkw/exec";
+const ADMIN_WA = "917209008225";
 
 export default function PartnerWithUsPage() {
-  const [shopName, setShopName] = useState('');
-  const [ownerName, setOwnerName] = useState('');
-  const [category, setCategory] = useState('Hotels & Food');
-  const [orderMode, setOrderMode] = useState<'Menu' | 'KiranaList'>('Menu');
-  const [phone, setPhone] = useState('');
-  const [landmark, setLandmark] = useState('');
-  const [callTime, setCallTime] = useState('10 AM–1 PM');
-  const [submitted, setSubmitted] = useState(false);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("Hotels & Food");
+  const [address, setAddress] = useState("");
+  const [phone, setPhone] = useState("");
+  const [shopImage, setShopImage] = useState("");
+  const [menuText, setMenuText] = useState("Paneer Butter Masala - 140\nVeg Biryani - 110\nSpecial Thali - 120");
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedId, setSubmittedId] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!name.trim() || !phone.trim() || !address.trim()) return;
+    setSubmitting(true);
 
-    if (!validateIndianMobile(phone)) {
-      toast.error('Please enter a valid 10-digit Indian mobile number.');
-      return;
-    }
+    const shopId = "SHOP-" + Math.floor(1000 + Math.random() * 9000);
+    const items = menuText
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line, idx) => {
+        const parts = line.split("-");
+        const itemName = (parts[0] || "Special Item").trim();
+        const price = Number(String(parts[1] || "50").replace(/[^0-9]/g, "")) || 50;
+        return {
+          id: shopId + "-ITEM-" + (idx + 1),
+          name: itemName,
+          price,
+          image: getAutoItemImage(itemName, category),
+        };
+      });
 
-    const formEl = e.currentTarget as HTMLFormElement;
-  const fields = Array.from(formEl.querySelectorAll("input, select, textarea"))
-    .map((el: any) => (el.value || "").trim())
-    .filter(Boolean);
-  const msg = [
-    "*New CraveCarts Partner Request*",
-    ...fields.map((v, i) => (i + 1) + ". " + v),
-    "",
-    "Please verify and list on CraveCarts."
-  ].join("\n");
-  window.open("https://wa.me/917209008225?text=" + encodeURIComponent(msg), "_blank");
-  setSubmitted(true);
-    toast.success('Application submitted successfully!');
-  };
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "registerShop",
+          shopId,
+          name: name.trim(),
+          category,
+          address: address.trim(),
+          phone: phone.trim(),
+          image: shopImage.trim() || getAutoItemImage(name, category),
+          items,
+        }),
+      });
+    } catch {}
+
+    setSubmittedId(shopId);
+    setSubmitting(false);
+
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://cravecarts.vercel.app";
+    const approveLink = `${origin}/admin-control?shopId=${shopId}&action=APPROVED&name=${encodeURIComponent(name.trim())}`;
+    const denyLink = `${origin}/admin-control?shopId=${shopId}&action=DENIED&name=${encodeURIComponent(name.trim())}`;
+
+    const waMsg = encodeURIComponent(
+      `*New Shop Verification Request - CraveCarts*\n` +
+      `*Shop ID:* ${shopId}\n` +
+      `*Shop Name:* ${name.trim()}\n` +
+      `*Category:* ${category}\n` +
+      `*Address:* ${address.trim()}\n` +
+      `*Owner WhatsApp:* ${phone.trim()}\n` +
+      `*Items:* ${items.map((i) => `${i.name} (Rs.${i.price})`).join(", ")}\n\n` +
+      `*ACCEPT (Approve Shop):*\n${approveLink}\n\n` +
+      `*DENIED (Reject Shop):*\n${denyLink}`
+    );
+    window.open(`https://wa.me/${ADMIN_WA}?text=${waMsg}`, "_blank");
+  }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-xl">
-      <div className="card p-8 bg-slate-900 border-slate-800">
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-cyan-900/50 text-cyan-400 rounded-full flex items-center justify-center mx-auto mb-3">
-            <Store size={24} />
-          </div>
-          <h1 className="text-2xl font-bold text-white">Partner With CraveCarts</h1>
-          <p className="text-slate-400 text-sm mt-1">Grow your local shop in Japla / Hussainabad</p>
+    <div className="min-h-screen bg-[#0B132B] text-white px-4 py-8">
+      <div className="max-w-xl mx-auto">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-white">Apni Dukan CraveCarts Par Jodein</h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Japla / Hussainabad ke dukaandar khud apni shop aur menu register kar sakte hain. Admin verification ke baad shop live ho jayegi.
+          </p>
         </div>
 
-        {submitted ? (
-          <div className="text-center py-8 space-y-4">
-            <CheckCircle2 size={48} className="text-emerald-400 mx-auto" />
-            <h2 className="text-xl font-bold text-white">Application Received!</h2>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              Thank you for applying to partner with CraveCarts. Our team will review your application and contact you on <span className="text-cyan-400 font-bold">{phone}</span> during your preferred schedule (<span className="text-cyan-400 font-bold">{callTime}</span>).
+        {submittedId ? (
+          <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl p-6 space-y-4">
+            <h2 className="text-xl font-bold text-emerald-400">Verification Request Sent ({submittedId})</h2>
+            <p className="text-sm text-slate-300">
+              Aapki dukan ki details save ho gayi hain aur Admin ke WhatsApp par Accept / Denied verification link bhej diya gaya hai.
             </p>
-            <button
-              onClick={() => setSubmitted(false)}
-              className="mt-4 px-6 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-lg"
-            >
-              Submit Another Application
-            </button>
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setSubmittedId("")}
+                className="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl"
+              >
+                Register Another Shop
+              </button>
+              <Link href="/" className="bg-emerald-500 text-slate-950 text-xs font-semibold px-4 py-2.5 rounded-xl">
+                Back to Home
+              </Link>
+            </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Shop Name</label>
+              <label className="block text-xs text-slate-400 mb-1">Shop / Hotel Name *</label>
               <input
-                type="text"
                 required
-                value={shopName}
-                onChange={(e) => setShopName(e.target.value)}
-                placeholder="e.g. Royal Sweets"
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Jaise: Hotel Aakashdeep"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Owner Name</label>
-              <input
-                type="text"
-                required
-                value={ownerName}
-                onChange={(e) => setOwnerName(e.target.value)}
-                placeholder="e.g. Suresh Kumar"
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Category</label>
+                <label className="block text-xs text-slate-400 mb-1">Category *</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
                 >
-                  <option value="Hotels & Food">Hotels & Food</option>
-                  <option value="Sweets">Sweets</option>
-                  <option value="Kirana & Ration">Kirana & Ration</option>
-                  <option value="Paan & Cold Drinks">Paan & Cold Drinks</option>
-                  <option value="Medical">Medical</option>
-                  <option value="Other">Other</option>
+                  <option>Hotels & Food</option>
+                  <option>Sweets</option>
+                  <option>Kirana & Ration</option>
+                  <option>Paan & Cold Drinks</option>
+                  <option>Medical</option>
+                  <option>Other</option>
                 </select>
               </div>
-
               <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Order Mode</label>
-                <select
-                  value={orderMode}
-                  onChange={(e) => setOrderMode(e.target.value as 'Menu' | 'KiranaList')}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
-                >
-                  <option value="Menu">Standard Menu Mode</option>
-                  <option value="KiranaList">Kirana List Photo Mode</option>
-                </select>
+                <label className="block text-xs text-slate-400 mb-1">Shop WhatsApp Number *</label>
+                <input
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="10-digit mobile number"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
+                />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Mobile / WhatsApp Number</label>
+              <label className="block text-xs text-slate-400 mb-1">Shop Address (Japla) *</label>
               <input
-                type="tel"
                 required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="10-digit Mobile Number"
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Jaise: JP Chowk, Station Road, Japla"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Shop Address / Landmark</label>
+              <label className="block text-xs text-slate-400 mb-1">Shop Photo Link (Optional - khali chhodne par auto photo lagegi)</label>
               <input
-                type="text"
-                required
-                value={landmark}
-                onChange={(e) => setLandmark(e.target.value)}
-                placeholder="e.g. Near JP Chowk, Japla"
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
+                value={shopImage}
+                onChange={(e) => setShopImage(e.target.value)}
+                placeholder="https://..."
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Best Call Schedule</label>
-              <select
-                value={callTime}
-                onChange={(e) => setCallTime(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-white"
-              >
-                <option value="10 AM–1 PM">10 AM – 1 PM</option>
-                <option value="1 PM–5 PM">1 PM – 5 PM</option>
-                <option value="5 PM–8 PM">5 PM – 8 PM</option>
-                <option value="Anytime">Anytime</option>
-              </select>
+              <label className="block text-xs text-slate-400 mb-1">Menu Items & Price (Har line me: Item Name - Price) *</label>
+              <textarea
+                required
+                rows={4}
+                value={menuText}
+                onChange={(e) => setMenuText(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">Har dish/item ki photo uske naam ke hisaab se code apne-aap laga dega.</p>
             </div>
 
             <button
               type="submit"
-              className="w-full py-3 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded-xl text-md transition-colors mt-4"
+              disabled={submitting}
+              className="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-xl text-sm transition"
             >
-              Submit Application
+              {submitting ? "Sending..." : "Submit & Send WhatsApp Verification"}
             </button>
           </form>
         )}
+
+        <div className="mt-6 text-center">
+          <Link href="/" className="text-sm text-slate-400 hover:text-white">Back to Home</Link>
+        </div>
       </div>
     </div>
   );
