@@ -32,6 +32,7 @@ export default function AdminControlPage() {
   const [authorized, setAuthorized] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showLoginPass, setShowLoginPass] = useState(false);
   const [error, setError] = useState("");
 
   const [analytics, setAnalytics] = useState<AnalyticsState>({
@@ -56,6 +57,7 @@ export default function AdminControlPage() {
   const [menuText, setMenuText] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
   const [newAdminPass, setNewAdminPass] = useState("");
+  const [showNewPass, setShowNewPass] = useState(false);
   const [passNotice, setPassNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [otpInput, setOtpInput] = useState("");
   const [generatedOtp, setGeneratedOtp] = useState("");
@@ -194,7 +196,7 @@ export default function AdminControlPage() {
     setOtpSent(true);
     setOtpInput("");
 
-    const msgText = `?? CraveCarts Admin Security OTP: *${code6}*\n\nAdmin password change karne ke liye is OTP ka upyog karein (10 min valid). Agar aapne request nahi ki hai to kisi ke saath share na karein.`;
+    const msgText = `CraveCarts Admin Security OTP: *${code6}*\n\nAdmin password change karne ke liye is OTP ka upyog karein (10 min valid). Agar aapne request nahi ki hai to kisi ke saath share na karein.`;
     const waUrl = `https://wa.me/91${ADMIN_OWNER_PHONE}?text=${encodeURIComponent(msgText)}`;
     window.open(waUrl, "_blank", "noopener,noreferrer");
 
@@ -321,15 +323,24 @@ export default function AdminControlPage() {
               placeholder="Admin Email"
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
             />
-            <input
-              type="password"
-              required
-              autoComplete="off"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Admin Password"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
-            />
+            <div className="relative w-full">
+              <input
+                type={showLoginPass ? "text" : "password"}
+                required
+                autoComplete="off"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Admin Password"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-3.5 pr-16 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowLoginPass((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-bold text-cyan-300"
+              >
+                {showLoginPass ? "Hide" : "Show"}
+              </button>
+            </div>
           </div>
 
           {error && <p className="text-xs font-bold text-rose-400">{error}</p>}
@@ -770,32 +781,41 @@ export default function AdminControlPage() {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-extrabold text-white">?? Change Admin Password (OTP Protected)</h3>
+            <h3 className="text-sm font-extrabold text-white">Change Admin Password (OTP Protected)</h3>
             <p className="text-[11px] text-slate-400">
               Verification OTP registered owner number <strong className="text-cyan-300">+91 {MASKED_OWNER_PHONE}</strong> par jayega.
             </p>
           </div>
           {lastChangedAt && (
             <span className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-bold text-slate-300">
-              ?? Last Changed: <span className="text-emerald-300">{lastChangedAt}</span>
+              Last Changed: <span className="text-emerald-300">{lastChangedAt}</span>
             </span>
           )}
         </div>
 
         <div className="w-full flex flex-wrap items-center gap-2.5">
-          <input
-            type="password"
-            value={newAdminPass}
-            onChange={(e) => setNewAdminPass(e.target.value)}
-            placeholder="New Admin Password (min 6 chars)"
-            className="flex-1 min-w-[200px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
-          />
+          <div className="relative flex-1 min-w-[220px]">
+            <input
+              type={showNewPass ? "text" : "password"}
+              value={newAdminPass}
+              onChange={(e) => setNewAdminPass(e.target.value)}
+              placeholder="New Admin Password (min 6 chars)"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-3 pr-16 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowNewPass((v) => !v)}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-bold text-cyan-300"
+            >
+              {showNewPass ? "Hide" : "Show"}
+            </button>
+          </div>
           <button
             type="button"
             onClick={handleSendPasswordOtp}
             className="rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 transition"
           >
-            ?? Send OTP to {MASKED_OWNER_PHONE}
+            Send OTP to {MASKED_OWNER_PHONE}
           </button>
         </div>
 
@@ -827,7 +847,7 @@ export default function AdminControlPage() {
                 : "bg-rose-500/20 border-rose-400/50 text-rose-300"
             }`}
           >
-            {passNotice.type === "ok" ? "? " : "?? "}
+            {passNotice.type === "ok" ? "? " : ""}
             {passNotice.text}
           </div>
         )}
