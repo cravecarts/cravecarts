@@ -135,7 +135,7 @@ export default function ThreeLineMenuDrawer() {
         }}
         aria-label="Open Menu"
         title="More, Admin Portal & Contact Us"
-        className="fixed top-3 right-3 z-40 flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/40 bg-slate-900/95 text-white shadow-lg backdrop-blur hover:border-cyan-400 hover:bg-cyan-500 hover:text-slate-950 transition"
+        className="fixed top-3.5 right-3 z-[9999] flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/40 bg-slate-900/95 text-white shadow-lg backdrop-blur hover:border-cyan-400 hover:bg-cyan-500 hover:text-slate-950 transition"
       >
         <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -146,7 +146,7 @@ export default function ThreeLineMenuDrawer() {
       {open && (
         <div
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex justify-end"
+          className="fixed inset-0 z-[10000] bg-black/75 backdrop-blur-sm flex justify-end"
         >
           <div
             onClick={(e) => e.stopPropagation()}
