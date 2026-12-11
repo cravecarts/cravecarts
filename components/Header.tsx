@@ -21,6 +21,7 @@ export default function Header() {
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
           <Link href="/" className="hover:text-cyan-400 transition-colors">Home</Link>
+            <a href="/my-orders" className="text-slate-300 hover:text-white transition font-medium">My Order</a>
           <Link href="/partner-with-us" className="hover:text-cyan-400 transition-colors">Partner with Us</Link>
           <Link href="/delivery" className="hover:text-cyan-400 transition-colors">Delivery Agency</Link>
           <Link href="/partner" className="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-md transition-colors">Shop Login</Link>
