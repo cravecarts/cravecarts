@@ -6,13 +6,16 @@ export default function RouteThemeSync() {
     function syncAll() {
       const cleanPath = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
 
-      // 1. Highlight ONLY the matching header/nav link (and footer Terms & Rules link)
+      // 1. Highlight ONLY matching nav links
       document.querySelectorAll("header a, nav a, footer a").forEach((el) => {
         const rawHref = el.getAttribute("href") || "";
         const cleanHref = rawHref.split("?")[0].replace(/\/+$/, "") || "/";
-        const isLogo =
-          el.querySelector("img") !== null ||
-          (el.textContent || "").trim().toLowerCase() === "cravecarts";
+        const txt = (el.textContent || "").trim().toLowerCase();
+        const isLogo = el.querySelector("img") !== null || txt === "cravecarts";
+
+        if (txt.includes("terms") && (txt.includes("rules") || cleanHref === "/terms")) {
+          el.setAttribute("data-terms-link", "true");
+        }
 
         if (isLogo) {
           el.removeAttribute("data-active-nav");
@@ -30,9 +33,9 @@ export default function RouteThemeSync() {
         }
       });
 
-      // 2. Highlight "Terms & Rules" link in footer
+      // 2. Tag Footer Roles
       document
-        .querySelectorAll("footer a, footer button, footer span, footer h3, footer h4")
+        .querySelectorAll("footer a, footer button, footer span, footer h3, footer h4, footer p, footer div")
         .forEach((el) => {
           const txt = (el.textContent || "").trim().toLowerCase();
           if (txt === "terms & rules" || txt === "terms and rules") {
@@ -45,7 +48,7 @@ export default function RouteThemeSync() {
           }
         });
 
-      // 3. Apply saved theme globally across all routes
+      // 3. Apply Theme Rules
       const mode = localStorage.getItem("crave_theme_mode") || "default";
       let styleTag = document.getElementById("crave-theme-overrides");
       if (!styleTag) {
@@ -63,16 +66,20 @@ export default function RouteThemeSync() {
           padding: 4px 10px !important;
           border-radius: 8px 8px 0 0 !important;
         }
-        a[data-terms-link="true"] {
-          color: #ef4444 !important;
+        footer a[data-terms-link="true"], a[data-terms-link="true"], [data-terms-link="true"] {
+          color: #dc2626 !important;
+          background-color: rgba(220, 38, 38, 0.12) !important;
+          border: 1px solid rgba(220, 38, 38, 0.45) !important;
+          padding: 3px 10px !important;
+          border-radius: 8px !important;
           font-weight: 800 !important;
+          display: inline-block !important;
           text-decoration: underline !important;
-          text-underline-offset: 4px !important;
+          text-underline-offset: 3px !important;
         }
-        a[data-terms-link="true"][data-active-nav="true"] {
-          background-color: rgba(239, 68, 68, 0.15) !important;
-          padding: 3px 8px !important;
-          border-radius: 6px !important;
+        [data-terms-link="true"][data-active-nav="true"] {
+          background-color: #dc2626 !important;
+          color: #ffffff !important;
         }
       `;
 
@@ -101,7 +108,7 @@ export default function RouteThemeSync() {
           main .text-slate-300, main .text-slate-400, main .text-slate-500 { color: #1e293b !important; }
           main input, main select, main textarea { background-color: #ffffff !important; color: #090d16 !important; border-color: #94a3b8 !important; }
           footer, footer > div { background-color: #ffffff !important; border-top: 1px solid #cbd5e1 !important; }
-          footer h1, footer h2, footer h3, footer h4, footer p, footer span, footer a:not([data-terms-link="true"]), footer div {
+          footer h1, footer h2, footer h3, footer h4, footer p, footer span:not([data-terms-link="true"]), footer a:not([data-terms-link="true"]), footer div {
             color: #090d16 !important;
           }
           footer [data-footer-role="support"] { color: #059669 !important; font-weight: 800 !important; }

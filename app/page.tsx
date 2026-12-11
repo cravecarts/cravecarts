@@ -12,6 +12,30 @@ import { Store, Clock, MapPin } from 'lucide-react';
 
 const CATEGORIES = ['All', 'Hotels & Food', 'Sweets', 'Kirana & Ration', 'Paan & Cold Drinks', 'Medical', 'Other'];
 
+
+function getDemoShopPhoto(shop: any): string {
+  const custom = shop?.image || shop?.photo || shop?.photoUrl || shop?.banner || shop?.img;
+  if (custom && typeof custom === "string" && custom.trim().length > 5) return custom.trim();
+  const name = String(shop?.name || "").toLowerCase();
+  const cat = String(shop?.category || "").toLowerCase();
+  if (name.includes("gupta") || cat.includes("sweet")) {
+    return "https://images.unsplash.com/photo-1589119908995-c6837fa14848?w=800&q=80&auto=format&fit=crop";
+  }
+  if (name.includes("crown") || name.includes("aakashdeep") || name.includes("amardeep") || name.includes("sunil") || name.includes("saurabh") || name.includes("g-raphy") || cat.includes("hotel") || cat.includes("food")) {
+    return "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800&q=80&auto=format&fit=crop";
+  }
+  if (cat.includes("kirana") || cat.includes("ration")) {
+    return "https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&q=80&auto=format&fit=crop";
+  }
+  if (cat.includes("medical")) {
+    return "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800&q=80&auto=format&fit=crop";
+  }
+  if (cat.includes("cold") || cat.includes("paan") || name.includes("bhola")) {
+    return "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=800&q=80&auto=format&fit=crop";
+  }
+  return "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80&auto=format&fit=crop";
+}
+
 export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState('All');
 
@@ -50,7 +74,24 @@ export default function Home() {
         {filteredShops.map((shop) => (
           <Link href={`/shop/${shop.id}`} key={shop.id} className="card p-5 group">
             <div className="flex justify-between items-start mb-3">
-              <h3 className="text-lg font-bold group-hover:text-cyan-400 transition-colors">{shop.name}</h3>
+              <h3 className="text-lg font-bold group-hover:text-cyan-400 transition-colors">{/* Zomato-style Demo/Original Shop Photo Banner */}
+                  <div className="relative -mx-4 -mt-4 mb-3 h-40 sm:h-44 overflow-hidden rounded-t-2xl bg-slate-800">
+                    <img
+                      src={getDemoShopPhoto(shop)}
+                      alt={shop.name}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                    <span className="absolute top-2.5 left-2.5 rounded-md bg-blue-600/95 px-2 py-0.5 text-[10px] font-extrabold text-white shadow">
+                      {shop.category || "Featured"}
+                    </span>
+                    <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-extrabold text-white shadow">
+                      <span>?</span>
+                      <span>4.3</span>
+                    </span>
+                  </div>
+                  {shop.name}</h3>
               <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${shop.is_open ? 'bg-emerald-900/50 text-emerald-400' : 'bg-red-900/50 text-red-400'}`}>
                 {shop.is_open ? 'OPEN' : 'CLOSED'}
               </span>
