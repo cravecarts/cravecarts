@@ -27,6 +27,7 @@ export default function ThreeLineMenuDrawer() {
   const [authError, setAuthError] = useState("");
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
 
+  const [senderContact, setSenderContact] = useState("");
   const [msgText, setMsgText] = useState("");
   const [msgSent, setMsgSent] = useState("");
   const [largeText, setLargeText] = useState(false);
@@ -110,21 +111,44 @@ export default function ThreeLineMenuDrawer() {
     document.documentElement.style.fontSize = next ? "17px" : "16px";
   }
 
-  function sendQuickNote(e: React.FormEvent, label: string) {
+  async function sendQuickNote(e: React.FormEvent, label: string) {
     e.preventDefault();
     if (!msgText.trim()) return;
+    const cleanMsg = msgText.trim();
+    const cleanContact = senderContact.trim() || "Not provided";
     try {
       const list = JSON.parse(localStorage.getItem("crave_user_feedbacks") || "[]");
       list.unshift({
         type: label,
-        text: msgText.trim(),
+        contact: cleanContact,
+        text: cleanMsg,
         date: new Date().toLocaleString("en-IN"),
       });
       localStorage.setItem("crave_user_feedbacks", JSON.stringify(list));
     } catch {}
+
+    setMsgSent("Sending message...");
+    try {
+      await fetch("https://formsubmit.co/ajax/support.cravecarts@gmail.com", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          _subject: `CraveCarts ${label} from Customer`,
+          Category: label,
+          Customer_Name_Or_Phone: cleanContact,
+          Message: cleanMsg,
+          Location: "Japla / Hussainabad (822116)",
+        }),
+      });
+    } catch {}
+
     setMsgText("");
-    setMsgSent("Aapka message CraveCarts team ko mil gaya hai!");
-    setTimeout(() => setMsgSent(""), 3000);
+    setSenderContact("");
+    setMsgSent("Message bhej diya gaya! CraveCarts team (support.cravecarts@gmail.com) ko mil jayega.");
+    setTimeout(() => setMsgSent(""), 4500);
   }
 
   const savedFeedbacks: { type: string; text: string; date: string }[] =
@@ -250,6 +274,21 @@ export default function ThreeLineMenuDrawer() {
                 <p className="text-xs text-slate-700">
                   Service Area: <strong className="text-slate-950">Japla &amp; Hussainabad (822116)</strong>
                 </p>
+                <input
+                  type="text"
+                  required
+                  value={senderContact}
+                  onChange={(e) => setSenderContact(e.target.value)}
+                  placeholder="Aapka Naam aur Mobile Number"
+                  className="w-full rounded-xl border border-stone-300 p-2.5 text-xs text-slate-900"
+                />
+                <input
+                  type="text"
+                  value={senderContact}
+                  onChange={(e) => setSenderContact(e.target.value)}
+                  placeholder="Aapka Naam ya Mobile (Optional)"
+                  className="w-full rounded-xl border border-stone-300 p-2.5 text-xs text-slate-900"
+                />
                 <textarea
                   rows={2}
                   required
