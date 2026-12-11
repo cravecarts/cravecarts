@@ -1,5 +1,6 @@
 ﻿"use client";
 import React, { useState } from "react";
+import SatelliteMapEmbed from "./SatelliteMapEmbed";
 
 interface GpsLocationPinProps {
   onPinLocation: (mapsUrl: string, coordsText: string) => void;
@@ -7,8 +8,8 @@ interface GpsLocationPinProps {
 
 export default function GpsLocationPin({ onPinLocation }: GpsLocationPinProps) {
   const [status, setStatus] = useState<"idle" | "loading" | "pinned" | "error">("idle");
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [mapsLink, setMapsLink] = useState("");
-  const [embedUrl, setEmbedUrl] = useState("");
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -24,17 +25,15 @@ export default function GpsLocationPin({ onPinLocation }: GpsLocationPinProps) {
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const lat = pos.coords.latitude.toFixed(6);
-        const lng = pos.coords.longitude.toFixed(6);
+        const latNum = Number(pos.coords.latitude.toFixed(6));
+        const lngNum = Number(pos.coords.longitude.toFixed(6));
         const acc = Math.round(pos.coords.accuracy);
-        // t=k opens Google Maps directly in Satellite View
-        const url = `https://maps.google.com/?q=${lat},${lng}&t=k`;
-        const satEmbed = `https://maps.google.com/maps?q=${lat},${lng}&t=k&z=19&output=embed`;
+        const url = `https://maps.google.com/?q=${latNum},${lngNum}&t=k`;
+        setCoords({ lat: latNum, lng: lngNum });
         setMapsLink(url);
-        setEmbedUrl(satEmbed);
         setAccuracy(acc);
         setStatus("pinned");
-        onPinLocation(url, `${lat}, ${lng}`);
+        onPinLocation(url, `${latNum}, ${lngNum}`);
       },
       (err) => {
         setStatus("error");
@@ -77,17 +76,9 @@ export default function GpsLocationPin({ onPinLocation }: GpsLocationPinProps) {
         </button>
       </div>
 
-      {status === "pinned" && embedUrl && (
+      {status === "pinned" && coords && (
         <div className="space-y-2">
-          <div className="overflow-hidden rounded-lg border border-slate-700 h-44 w-full bg-slate-950">
-            <iframe
-              title="Satellite Delivery Location"
-              src={embedUrl}
-              className="w-full h-full border-0"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </div>
+          <SatelliteMapEmbed lat={coords.lat} lng={coords.lng} zoom={18} heightClass="h-44" />
 
           <div className="flex items-center justify-between bg-emerald-950/50 border border-emerald-500/30 rounded-lg px-2.5 py-1.5 text-[11px]">
             <span className="text-emerald-300 font-medium">Satellite GPS attached to order</span>

@@ -1,4 +1,5 @@
 "use client";
+import SatelliteMapEmbed from "@/components/SatelliteMapEmbed";
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
