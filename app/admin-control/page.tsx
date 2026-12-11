@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -153,10 +153,69 @@ function AdminApprovalContent() {
   );
 }
 
-export default function AdminControlPage() {
+
+function AdminAuthWrapper({ children }: { children: React.ReactNode }) {
+  const [authorized, setAuthorized] = React.useState(false);
+  const [email, setEmail] = React.useState("");
+  const [pass, setPass] = React.useState("");
+  const [err, setErr] = React.useState("");
+
+  React.useEffect(() => {
+    try {
+      if (sessionStorage.getItem("crave_admin_auth") === "true") setAuthorized(true);
+    } catch {}
+  }, []);
+
+  if (authorized) return <>{children}</>;
+
+  return (
+    <div className="min-h-[70vh] flex items-center justify-center p-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const expectedPass = localStorage.getItem("crave_admin_password") || "CraveAdmin@2026";
+          if (email.trim().toLowerCase() === "support.cravecarts@gmail.com" && pass === expectedPass) {
+            sessionStorage.setItem("crave_admin_auth", "true");
+            setAuthorized(true);
+          } else {
+            setErr("Access Denied: Invalid Admin Email or Password.");
+          }
+        }}
+        className="w-full max-w-sm rounded-2xl border border-cyan-500/40 bg-slate-900 p-6 text-white space-y-3.5 shadow-2xl"
+      >
+        <h2 className="text-base font-extrabold text-cyan-400">?? Admin Portal Authentication</h2>
+        <p className="text-xs text-slate-400">Only authorized CraveCarts admin can access this portal.</p>
+        <input
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Admin Email"
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+        />
+        <input
+          type="password"
+          required
+          value={pass}
+          onChange={(e) => setPass(e.target.value)}
+          placeholder="Admin Password"
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+        />
+        {err && <p className="text-xs text-rose-400 font-semibold">{err}</p>}
+        <button type="submit" className="w-full rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs py-2.5">
+          Unlock Admin Portal
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function RawAdminPage() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-[#0B132B] text-white p-8 text-center">Loading Admin Panel...</div>}>
       <AdminApprovalContent />
     </Suspense>
   );
 }
+export default function ProtectedAdminPage() { return <AdminAuthWrapper><RawAdminPage /></AdminAuthWrapper>; }
+

@@ -1,3 +1,4 @@
+import ThreeLineMenuDrawer from "@/components/ThreeLineMenuDrawer";
 import RouteThemeSync from "@/components/RouteThemeSync";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
@@ -35,6 +36,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className={`${inter.className} min-h-screen flex flex-col`}>
         <RouteThemeSync />
+        <ThreeLineMenuDrawer />
         <Toaster position="bottom-center" />
         <Header />
         <main className="flex-grow">
