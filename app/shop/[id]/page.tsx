@@ -22,6 +22,39 @@ function ShopContent() {
 
   // Cart & Checkout state
   const [cart, setCart] = useState<CartItem[]>([]);
+
+  useEffect(() => {
+    if (!shop?.id) return;
+    try {
+      const existing = JSON.parse(localStorage.getItem("cravecarts_global_cart") || "[]");
+      if (Array.isArray(existing) && cart.length === 0) {
+        const forThisShop = existing.filter((x: any) => String(x.shop_id) === String(shop.id));
+        if (forThisShop.length > 0) {
+          setCart(forThisShop);
+        }
+      }
+    } catch {}
+  }, [shop?.id]);
+
+  useEffect(() => {
+    if (!shop?.id) return;
+    try {
+      const existing = JSON.parse(localStorage.getItem("cravecarts_global_cart") || "[]");
+      const otherShops = Array.isArray(existing)
+        ? existing.filter((x: any) => String(x.shop_id) !== String(shop.id))
+        : [];
+      const currentMapped = cart.map((c: any) => ({
+        id: String(c.id),
+        name: String(c.name),
+        price: Number(c.price || 0),
+        qty: Number(c.qty || 1),
+        shop_id: String(shop.id),
+        shop_name: String(shop.name || "Shop"),
+      }));
+      localStorage.setItem("cravecarts_global_cart", JSON.stringify([...otherShops, ...currentMapped]));
+      window.dispatchEvent(new Event("cravecarts-cart-updated"));
+    } catch {}
+  }, [cart, shop?.id, shop?.name]);
   const [pastOrdersCount, setPastOrdersCount] = useState(0);
 
   useEffect(() => {

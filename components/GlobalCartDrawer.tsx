@@ -1,0 +1,301 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { ShoppingBag, X, Plus, Minus, Trash2, Send } from "lucide-react";
+
+export interface GlobalCartItem {
+  id: string;
+  name: string;
+  price: number;
+  qty: number;
+  shop_id: string;
+  shop_name: string;
+}
+
+export function readGlobalCart(): GlobalCartItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = JSON.parse(localStorage.getItem("cravecarts_global_cart") || "[]");
+    if (Array.isArray(raw)) return raw;
+  } catch {}
+  return [];
+}
+
+export function writeGlobalCart(items: GlobalCartItem[]) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem("cravecarts_global_cart", JSON.stringify(items));
+  window.dispatchEvent(new Event("cravecarts-cart-updated"));
+}
+
+export default function GlobalCartDrawer() {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<GlobalCartItem[]>([]);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [landmark, setLandmark] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const sync = () => {
+    setItems(readGlobalCart());
+  };
+
+  useEffect(() => {
+    sync();
+    try {
+      const saved = JSON.parse(localStorage.getItem("cravecarts_customer_profile") || "null");
+      if (saved) {
+        if (saved.customerName) setName(saved.customerName);
+        if (saved.customerPhone) setPhone(saved.customerPhone);
+        if (saved.address) setAddress(saved.address);
+        if (saved.landmark) setLandmark(saved.landmark);
+      }
+    } catch {}
+    window.addEventListener("cravecarts-cart-updated", sync);
+    window.addEventListener("storage", sync);
+    window.addEventListener("cravecarts-open-cart", () => setOpen(true));
+    const t = setInterval(sync, 1500);
+    return () => {
+      window.removeEventListener("cravecarts-cart-updated", sync);
+      window.removeEventListener("storage", sync);
+      clearInterval(t);
+    };
+  }, []);
+
+  const totalQty = items.reduce((s, it) => s + Number(it.qty || 1), 0);
+  const itemTotal = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
+
+  const updateQty = (id: string, shopId: string, delta: number) => {
+    const next = items
+      .map((it) =>
+        it.id === id && it.shop_id === shopId ? { ...it, qty: it.qty + delta } : it
+      )
+      .filter((it) => it.qty > 0);
+    setItems(next);
+    writeGlobalCart(next);
+  };
+
+  const clearCart = () => {
+    setItems([]);
+    writeGlobalCart([]);
+  };
+
+  const handleUnifiedCheckout = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+
+    const istHour = Number(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Kolkata",
+        hour: "numeric",
+        hour12: false,
+      }).format(new Date())
+    );
+    if (istHour >= 23 || istHour < 7) {
+      setErrorMsg("Delivery is closed after 11:00 PM. Orders resume at 7:00 AM.");
+      return;
+    }
+
+    if (items.length === 0) {
+      setErrorMsg("Your cart is empty.");
+      return;
+    }
+    if (!name.trim() || !phone.trim() || !address.trim()) {
+      setErrorMsg("Please fill Name, Phone Number, and Full Address.");
+      return;
+    }
+
+    try {
+      localStorage.setItem(
+        "cravecarts_customer_profile",
+        JSON.stringify({
+          customerName: name,
+          customerPhone: phone,
+          address,
+          landmark,
+          pinCode: "822116",
+        })
+      );
+    } catch {}
+
+    const lines = items.map(
+      (it, idx) =>
+        `${idx + 1}. ${it.name} (${it.shop_name}) x${it.qty} = ₹${it.price * it.qty}`
+    );
+
+    const msg = [
+      "🛒 *NEW MULTI-ITEM ORDER - CRAVECARTS*",
+      "--------------------------------",
+      ...lines,
+      "--------------------------------",
+      `*Items Total:* ₹${itemTotal}`,
+      `*Customer:* ${name}`,
+      `*Phone:* ${phone}`,
+      `*Address:* ${address}${landmark ? " (Landmark: " + landmark + ")" : ""}`,
+      "*Pin Code:* 822116 (Japla)",
+    ].join("\n");
+
+    const waUrl = `https://wa.me/918873153272?text=${encodeURIComponent(msg)}`;
+    clearCart();
+    setOpen(false);
+    window.open(waUrl, "_blank");
+  };
+
+  return (
+    <>
+      {/* Always-visible Floating Cart Pill (bottom-left so it never overlaps right-side Menu pill) */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Open Cart"
+        className="fixed bottom-5 left-4 z-50 inline-flex items-center gap-2 rounded-full border border-cyan-400/60 bg-slate-950/95 px-4 py-2.5 text-sm font-extrabold text-white shadow-2xl shadow-cyan-950/50 hover:border-cyan-300 hover:bg-slate-900 transition-all"
+      >
+        <ShoppingBag size={18} className="text-cyan-400" />
+        <span>Cart</span>
+        <span className="rounded-full bg-cyan-400 px-2 py-0.5 text-xs font-black text-slate-950">
+          {totalQty}
+        </span>
+        {itemTotal > 0 && (
+          <span className="text-xs font-bold text-emerald-300">• ₹{itemTotal}</span>
+        )}
+      </button>
+
+      {/* Slide-over Multi-Item Cart & Unified Checkout Drawer */}
+      {open && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
+          <div className="flex h-full w-full max-w-md flex-col border-l border-slate-800 bg-slate-950 text-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="text-cyan-400" size={20} />
+                <h2 className="text-lg font-extrabold">Your Cart ({totalQty})</h2>
+              </div>
+              <div className="flex items-center gap-2">
+                {items.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearCart}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-900/50"
+                  >
+                    <Trash2 size={13} /> Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg bg-slate-800 p-1.5 text-slate-300 hover:text-white"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              {items.length === 0 ? (
+                <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center">
+                  <p className="text-base font-bold text-slate-200">Your cart is empty</p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    Open any shop and add multiple items—they will all collect here for single checkout.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-2.5">
+                    {items.map((it) => (
+                      <div
+                        key={`${it.shop_id}-${it.id}`}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-white">{it.name}</p>
+                          <p className="truncate text-[11px] text-cyan-300">{it.shop_name}</p>
+                          <p className="mt-0.5 text-xs font-semibold text-slate-300">
+                            ₹{it.price} × {it.qty} = ₹{it.price * it.qty}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1">
+                          <button
+                            type="button"
+                            onClick={() => updateQty(it.id, it.shop_id, -1)}
+                            className="p-0.5 text-slate-300 hover:text-white"
+                          >
+                            <Minus size={14} />
+                          </button>
+                          <span className="min-w-[18px] text-center text-xs font-extrabold">
+                            {it.qty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateQty(it.id, it.shop_id, 1)}
+                            className="p-0.5 text-cyan-400 hover:text-cyan-300"
+                          >
+                            <Plus size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-3.5 text-sm">
+                    <div className="flex items-center justify-between font-bold text-white">
+                      <span>Items Subtotal ({totalQty} items)</span>
+                      <span className="text-emerald-300">₹{itemTotal}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      All selected items from one or multiple shops will be ordered together in one checkout.
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleUnifiedCheckout} className="space-y-3">
+                    <h3 className="text-sm font-extrabold text-cyan-300">
+                      Delivery Details (Single Checkout)
+                    </h3>
+                    {errorMsg && (
+                      <div className="rounded-xl border border-rose-500/50 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-rose-200">
+                        {errorMsg}
+                      </div>
+                    )}
+                    <input
+                      type="text"
+                      placeholder="Your Full Name *"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
+                    />
+                    <input
+                      type="tel"
+                      placeholder="Mobile / WhatsApp Number *"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Full Delivery Address (Mohalla / Ward / Chowk) *"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Nearby Landmark (Optional)"
+                      value={landmark}
+                      onChange={(e) => setLandmark(e.target.value)}
+                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-extrabold text-slate-950 shadow-lg hover:bg-emerald-400 transition-colors"
+                    >
+                      <Send size={16} />
+                      Checkout All {totalQty} Items (₹{itemTotal})
+                    </button>
+                  </form>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
