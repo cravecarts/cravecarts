@@ -243,7 +243,13 @@ function TrackOrderContent() {
               </a>
             </div>
             <div className="w-full h-64 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
-              <SatelliteMapEmbed lat={24.5318} lng={84.0044} zoom={17} heightClass="h-56" />
+              {(() => {
+        const rawText = JSON.stringify(order || {});
+        const coordMatch = rawText.match(/q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+        const pLat = coordMatch ? parseFloat(coordMatch[1]) : 24.5318;
+        const pLng = coordMatch ? parseFloat(coordMatch[2]) : 84.0044;
+        return <SatelliteMapEmbed lat={pLat} lng={pLng} useLiveGpsIfDefault={!coordMatch} zoom={18} heightClass="h-56" />;
+      })()}
             </div>
           </div>
         )}

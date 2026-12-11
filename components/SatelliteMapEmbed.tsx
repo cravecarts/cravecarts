@@ -1,9 +1,10 @@
 ﻿"use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 interface SatelliteMapEmbedProps {
   lat?: number;
   lng?: number;
+  useLiveGpsIfDefault?: boolean;
   zoom?: number;
   heightClass?: string;
 }
@@ -11,9 +12,32 @@ interface SatelliteMapEmbedProps {
 export default function SatelliteMapEmbed({
   lat = 24.5318,
   lng = 84.0044,
+  useLiveGpsIfDefault = false,
   zoom = 17,
   heightClass = "h-56",
 }: SatelliteMapEmbedProps) {
+  const [coords, setCoords] = useState<{ lat: number; lng: number }>({ lat, lng });
+
+  useEffect(() => {
+    setCoords({ lat, lng });
+  }, [lat, lng]);
+
+  useEffect(() => {
+    if (!useLiveGpsIfDefault) return;
+    if (typeof window === "undefined" || !("geolocation" in navigator)) return;
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        });
+      },
+      () => {},
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+    );
+  }, [useLiveGpsIfDefault]);
+
   const htmlDoc = `<!DOCTYPE html>
 <html>
 <head>
@@ -28,7 +52,7 @@ export default function SatelliteMapEmbed({
 <body>
 <div id="map"></div>
 <script>
-  var map = L.map('map', { zoomControl: true }).setView([${lat}, ${lng}], ${zoom});
+  var map = L.map('map', { zoomControl: true }).setView([${coords.lat}, ${coords.lng}], ${zoom});
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19,
     attribution: 'Satellite View'
@@ -36,7 +60,7 @@ export default function SatelliteMapEmbed({
   L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19
   }).addTo(map);
-  L.marker([${lat}, ${lng}]).addTo(map);
+  L.marker([${coords.lat}, ${coords.lng}]).addTo(map);
 </script>
 </body>
 </html>`;
