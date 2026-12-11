@@ -69,18 +69,7 @@ function TrackOrderContent() {
                 <div className="mb-1 text-sm">{active ? "✅" : "⏳"}</div>
                 <div>{st}</div>
               
-      <OrderChatAndActions
-        orderId={orderId}
-        role="Customer"
-        targetPhone={order?.orderFor === "LOVED_ONES" ? order?.recipient?.phone : order?.customer?.phone}
-        targetLabel={
-          order?.orderFor === "LOVED_ONES"
-            ? `Loved One (${order?.recipient?.name || "Recipient"})`
-            : order?.customer?.name || "Customer"
-        }
-        orderSummaryText={`CraveCarts Order #${orderId} | Status: ${order?.status || "Order Placed"} | Total: ₹${order?.total || 0}`}
-      />
-</div>
+      </div>
             );
           })}
         </div>
@@ -134,10 +123,13 @@ export default function TrackOrderPage() {
       fallback={
         <div className="mx-auto max-w-2xl px-4 py-8 text-xs text-slate-400">
           Loading order tracker...
-        </div>
+</div>
       }
     >
       <TrackOrderContent />
+        <div className="mx-auto max-w-2xl px-4 pb-8">
+          <OrderChatAndActions defaultRole="Customer" />
+        </div>
     </Suspense>
   );
 }

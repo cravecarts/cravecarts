@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
 
 interface ChatMsg {
   id: string;
@@ -10,8 +11,8 @@ interface ChatMsg {
 }
 
 interface Props {
-  orderId: string;
-  role: "Customer" | "Delivery Boy";
+  orderId?: string;
+  defaultRole?: "Customer" | "Delivery Boy";
   targetPhone?: string;
   targetLabel?: string;
   orderSummaryText?: string;
@@ -31,16 +32,24 @@ const QUICK_REPLIES: Record<"Customer" | "Delivery Boy", string[]> = {
 };
 
 export default function OrderChatAndActions({
-  orderId,
-  role,
+  orderId: orderIdProp,
+  defaultRole = "Customer",
   targetPhone,
   targetLabel,
   orderSummaryText
 }: Props) {
+  const params = useParams<{ orderID?: string }>();
+  const orderId = String(orderIdProp || params?.orderID || "TRACK");
   const storageKey = `cravecarts_chat_${orderId || "general"}`;
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeRole, setActiveRole] = useState<"Customer" | "Delivery Boy">(defaultRole);
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState("");
   const [tgStatus, setTgStatus] = useState("");
+
+  useEffect(() => {
+    setActiveRole(defaultRole);
+  }, [defaultRole]);
 
   useEffect(() => {
     const readMsgs = () => {
@@ -53,8 +62,18 @@ export default function OrderChatAndActions({
       } catch {}
     };
     readMsgs();
-    const timer = setInterval(readMsgs, 1500);
-    return () => clearInterval(timer);
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === storageKey) readMsgs();
+    };
+    const onCustom = () => readMsgs();
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("cravecarts_chat_updated", onCustom);
+    const timer = setInterval(readMsgs, 1200);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("cravecarts_chat_updated", onCustom);
+      clearInterval(timer);
+    };
   }, [storageKey]);
 
   const sendMessage = (textToSend: string) => {
@@ -64,7 +83,7 @@ export default function OrderChatAndActions({
       ...messages,
       {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        sender: role,
+        sender: activeRole,
         text: clean,
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       }
@@ -72,6 +91,7 @@ export default function OrderChatAndActions({
     setMessages(next);
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
+      window.dispatchEvent(new Event("cravecarts_chat_updated"));
     } catch {}
     setDraft("");
   };
@@ -93,27 +113,35 @@ export default function OrderChatAndActions({
   const cleanPhone = (targetPhone || "").replace(/[^0-9+]/g, "");
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/85 p-4 space-y-3 text-white">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="my-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h3 className="text-sm font-extrabold text-cyan-300">
-            Order Chat & Quick Connect ({role})
-          </h3>
+          <p className="text-xs font-extrabold text-cyan-300">
+            2-Way Order Chat & Connect {orderId ? `(#${orderId})` : ""}
+          </p>
           <p className="text-[11px] text-slate-400">
-            {targetLabel ? `Contact: ${targetLabel}` : "Coordinate delivery instructions quickly"}
+            {targetLabel ? `Contact: ${targetLabel}` : "Customer & Delivery Boy live chat"}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            className="rounded-xl bg-cyan-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-400 transition-colors"
+          >
+            💬 Open Chat Box ({messages.length})
+          </button>
+
           {cleanPhone ? (
             <a
               href={`tel:${cleanPhone}`}
-              className="rounded-xl bg-emerald-500/20 border border-emerald-400/50 px-3 py-1.5 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30"
+              className="rounded-xl bg-emerald-500/20 border border-emerald-400/50 px-3 py-2 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30"
             >
-              📞 Voice Call ({cleanPhone})
+              📞 Call ({cleanPhone})
             </a>
           ) : (
-            <span className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-[11px] text-slate-400">
+            <span className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-[11px] text-slate-400">
               📞 Phone N/A
             </span>
           )}
@@ -121,78 +149,151 @@ export default function OrderChatAndActions({
           <button
             type="button"
             onClick={handleTelegramBotShare}
-            className="rounded-xl bg-sky-500/20 border border-sky-400/50 px-3 py-1.5 text-xs font-extrabold text-sky-200 hover:bg-sky-500/30"
+            className="rounded-xl bg-sky-500/20 border border-sky-400/50 px-3 py-2 text-xs font-extrabold text-sky-200 hover:bg-sky-500/30"
           >
-            🤖 Telegram Bot Alert
+            🤖 Telegram Bot
           </button>
         </div>
       </div>
 
       {tgStatus && (
-        <p className="text-[11px] text-sky-300 bg-sky-950/50 border border-sky-800/60 rounded-lg px-2.5 py-1.5">
+        <p className="mt-2 text-[11px] text-sky-300 bg-sky-950/50 border border-sky-800/60 rounded-lg px-2.5 py-1.5">
           {tgStatus}
         </p>
       )}
 
-      <div className="flex flex-wrap gap-1.5">
-        {QUICK_REPLIES[role].map((q) => (
-          <button
-            key={q}
-            type="button"
-            onClick={() => sendMessage(q)}
-            className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-cyan-400"
-          >
-            {q}
-          </button>
-        ))}
-      </div>
-
-      <div className="max-h-44 overflow-y-auto space-y-2 rounded-xl bg-slate-950 p-3 border border-slate-800/90">
-        {messages.length === 0 ? (
-          <p className="text-xs text-slate-500 text-center py-2">
-            No messages yet. Use a quick note or type below to message.
-          </p>
-        ) : (
-          messages.map((m) => (
-            <div
-              key={m.id}
-              className={`rounded-lg px-3 py-2 text-xs ${
-                m.sender === role
-                  ? "bg-cyan-950/60 border border-cyan-800/60 text-cyan-100 ml-6"
-                  : "bg-slate-900 border border-slate-800 text-slate-200 mr-6"
-              }`}
-            >
-              <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
-                <span className="font-bold">{m.sender}</span>
-                <span>{m.time}</span>
-              </div>
-              <p>{m.text}</p>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-slate-950/98 backdrop-blur-md text-white">
+          {/* Full-Screen Header */}
+          <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-3">
+            <div>
+              <h2 className="text-sm sm:text-base font-extrabold text-cyan-300">
+                2-Way Live Chat {orderId ? `• Order #${orderId}` : ""}
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                {targetLabel ? `Connected with ${targetLabel}` : "Customer ↔ Delivery Boy Conversation"}
+              </p>
             </div>
-          ))
-        )}
-      </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          sendMessage(draft);
-        }}
-        className="flex gap-2"
-      >
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Type a message for delivery / customer..."
-          className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-400"
-        >
-          Send
-        </button>
-      </form>
+            <div className="flex items-center gap-2">
+              {cleanPhone && (
+                <a
+                  href={`tel:${cleanPhone}`}
+                  className="rounded-xl bg-emerald-500/20 border border-emerald-400/50 px-3 py-1.5 text-xs font-bold text-emerald-200"
+                >
+                  📞 Voice Call
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-slate-700"
+              >
+                ✕ Close
+              </button>
+            </div>
+          </div>
+
+          {/* 2-Way Role Switcher */}
+          <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/60 px-4 py-2.5">
+            <span className="text-xs font-bold text-slate-300">Send message as:</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveRole("Customer")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-extrabold border transition-colors ${
+                  activeRole === "Customer"
+                    ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                    : "border-slate-700 bg-slate-950 text-slate-400"
+                }`}
+              >
+                🙋 Customer
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveRole("Delivery Boy")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-extrabold border transition-colors ${
+                  activeRole === "Delivery Boy"
+                    ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                    : "border-slate-700 bg-slate-950 text-slate-400"
+                }`}
+              >
+                🛵 Delivery Boy
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Replies */}
+          <div className="flex flex-wrap gap-1.5 border-b border-slate-800/60 px-4 py-2.5 bg-slate-950">
+            {QUICK_REPLIES[activeRole].map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => sendMessage(q)}
+                className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-200 hover:border-cyan-400"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+
+          {/* Full-Height Messages Area */}
+          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2.5">
+            {messages.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-center">
+                <p className="text-xs sm:text-sm text-slate-400 max-w-sm">
+                  Start 2-way conversation between Customer and Delivery Boy. Switch roles above to test replies.
+                </p>
+              </div>
+            ) : (
+              messages.map((m) => {
+                const isCustomer = m.sender === "Customer";
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex flex-col max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm ${
+                      isCustomer
+                        ? "ml-auto bg-cyan-500/20 border border-cyan-400/40 text-cyan-100"
+                        : "mr-auto bg-amber-500/15 border border-amber-400/40 text-amber-100"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3 text-[10px] opacity-80 mb-1">
+                      <span className="font-extrabold">
+                        {isCustomer ? "🙋 Customer" : "🛵 Delivery Boy"}
+                      </span>
+                      <span>{m.time}</span>
+                    </div>
+                    <p className="break-words">{m.text}</p>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Bottom Message Input Bar */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage(draft);
+            }}
+            className="flex gap-2 border-t border-slate-800 bg-slate-900 p-3 sm:p-4"
+          >
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={`Write message as ${activeRole}...`}
+              className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded-xl bg-cyan-500 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-slate-950 hover:bg-cyan-400"
+            >
+              Send
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
