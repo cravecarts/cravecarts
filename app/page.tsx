@@ -102,7 +102,7 @@ export default function Home() {
                       {shop.category || "Featured"}
                     </span>
                     <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-extrabold text-white shadow">
-                      <span>?</span>
+                      <span>★</span>
                       <span>4.3</span>
                     </span>
                   </div>
@@ -116,9 +116,6 @@ export default function Home() {
                       <span>{shop.name}</span>
                     </span>
                   )}</h3>
-              <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${shop.is_open ? 'bg-emerald-900/50 text-emerald-400' : 'bg-red-900/50 text-red-400'}`}>
-                {shop.is_open ? 'OPEN' : 'CLOSED'}
-              </span>
             </div>
             <p className="text-sm text-slate-400 mb-4">{shop.category}</p>
             <div className="flex items-center gap-4 text-xs text-slate-500">
