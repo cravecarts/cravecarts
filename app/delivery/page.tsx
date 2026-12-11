@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import OrderChatAndActions from "@/components/OrderChatAndActions";
 import Link from "next/link";
 
 const NEXT_STAGE: Record<string, string> = {

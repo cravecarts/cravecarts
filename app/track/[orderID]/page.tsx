@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import OrderChatAndActions from "@/components/OrderChatAndActions";
 
 const STAGES = ["Order Placed", "Shop Preparing", "Out for Delivery", "Delivered"];
 
@@ -67,7 +68,19 @@ function TrackOrderContent() {
               >
                 <div className="mb-1 text-sm">{active ? "✅" : "⏳"}</div>
                 <div>{st}</div>
-              </div>
+              
+      <OrderChatAndActions
+        orderId={orderId}
+        role="Customer"
+        targetPhone={order?.orderFor === "LOVED_ONES" ? order?.recipient?.phone : order?.customer?.phone}
+        targetLabel={
+          order?.orderFor === "LOVED_ONES"
+            ? `Loved One (${order?.recipient?.name || "Recipient"})`
+            : order?.customer?.name || "Customer"
+        }
+        orderSummaryText={`CraveCarts Order #${orderId} | Status: ${order?.status || "Order Placed"} | Total: ₹${order?.total || 0}`}
+      />
+</div>
             );
           })}
         </div>
