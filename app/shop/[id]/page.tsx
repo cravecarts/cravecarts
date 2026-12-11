@@ -1,4 +1,5 @@
 "use client";
+import BillSummaryCard from "@/components/BillSummaryCard";
 import ShopReviews from "@/components/ShopReviews";
 import GpsLocationPin from "@/components/GpsLocationPin";
 import { fetchSheetApprovedShops } from "@/lib/liveShops";
@@ -123,7 +124,11 @@ const itemsSummary = shop.order_mode === "Menu"
     const waText = encodeURIComponent(
       "*New CraveCarts Order (" + orderId + ")*\n" +
       "*Shop:* " + shop.name + "\n" +
-      "*Items:* " + itemsSummary + "\n" +
+      "*Items:*\n" + itemsSummary + "\n\n" +
+      "*--- Bill Summary ---*\n" +
+      "Item Total: Rs. " + cartTotal + "\n" +
+      "Delivery Charge: " + (fulfillment === "Delivery" ? (cartTotal > 199 ? "FREE (Above Rs.199)" : "Rs. 20") : "Rs. 0 (Pickup)") + "\n" +
+      "Platform Fee: Rs. " + 5 + "\n" +
       "*Total:* Rs. " + (grandTotal) + " (" + (paymentMethod) + ")\n" +
       "*Customer:* " + customerName + " (" + customerPhone + ")\n" +
       "*Address:* " + (fulfillment) + "\n\n" +
@@ -250,7 +255,7 @@ const itemsSummary = shop.order_mode === "Menu"
                 : 'border-slate-800 bg-slate-950 text-slate-400'
             }`}
           >
-            <Truck size={18} /> Home Delivery (₹20)
+            <Truck size={18} /> Home Delivery ({cartTotal > 199 ? 'FREE' : '₹20'})
           </button>
           <button
             type="button"
@@ -351,9 +356,26 @@ const itemsSummary = shop.order_mode === "Menu"
             </div>
           )}
         </div>
+          {/* Detailed Order & Charges Summary */}
+          <div className="space-y-3 pt-2 border-t border-slate-800">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-400">
+              Order Summary &amp; Bill Details
+            </h3>
+            <BillSummaryCard
+              itemTotal={cartTotal}
+              deliveryFee={fulfillment === 'Delivery' ? (cartTotal > 199 ? 0 : 20) : 0}
+              platformFee={5}
+            />
+            {Number(0) > 0 && (
+              <div className="flex items-center justify-between rounded-xl bg-emerald-950/60 border border-emerald-700/50 px-3.5 py-2 text-xs font-semibold text-emerald-300">
+                <span>🪙 Coin Discount Applied</span>
+                <span>- ₹{0}</span>
+              </div>
+            )}
+          </div>
 
-        <button
-          type="submit"
+          <button
+            type="submit"
           className="w-full py-3 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded-xl text-lg transition-colors"
         >
           Confirm Order (₹{grandTotal})
