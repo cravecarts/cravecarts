@@ -170,15 +170,34 @@ export default function AdminControlPage() {
     } catch {}
   }, []);
 
-  function handleLogin(e: React.FormEvent) {
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-    const expectedPass = localStorage.getItem("crave_admin_password") || DEFAULT_PASS;
-    if (email.trim().toLowerCase() === ADMIN_EMAIL && password === expectedPass) {
+    const cleanId = email.trim().toLowerCase();
+    const cleanPass = password.trim();
+    const localPass = (localStorage.getItem("crave_admin_password") || "CraveAdmin@2026").trim();
+
+    if (cleanId === "support.cravecarts@gmail.com" && cleanPass === localPass) {
       setAuthorized(true);
-    } else {
-      setError("Access Denied: Galat User ID ya Password!");
+      setError("");
+      
+      return;
     }
+
+    // Check cloud-synced password from Google Apps Script if changed on another device
+    try {
+      const gasUrl = process.env.NEXT_PUBLIC_GAS_URL || localStorage.getItem("crave_gas_webhook") || "https://script.google.com/macros/s/AKfycbw4uvKNqyMPpkZSZooqbRShJdDibyNnNtCWEC0o75aUygke5AE-gJBCdZlq5tT56UXuRg/exec";
+      const res = await fetch(gasUrl + "?action=get_admin_pass", { redirect: "follow" });
+      const data = await res.json();
+      if (cleanId === "support.cravecarts@gmail.com" && data?.adminPassword && cleanPass === String(data.adminPassword).trim()) {
+        localStorage.setItem("crave_admin_password", String(data.adminPassword).trim());
+        setAuthorized(true);
+        setError("");
+        
+        return;
+      }
+    } catch {}
+
+    setError("Access Denied: Galat User ID ya Password!");
   }
 
   function handleAddShop(e: React.FormEvent) {
@@ -393,7 +412,7 @@ export default function AdminControlPage() {
               autoComplete="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="User ID"
+              placeholder="User ID" autoCapitalize="none" autoCorrect="off" spellCheck={false}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
             />
             <div className="relative w-full">
@@ -403,7 +422,7 @@ export default function AdminControlPage() {
                 autoComplete="off"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Admin Password"
+                placeholder="Admin Password" autoCapitalize="none" autoCorrect="off" spellCheck={false}
                 className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-3.5 pr-16 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
               />
               <button
