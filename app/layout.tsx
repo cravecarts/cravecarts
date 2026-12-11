@@ -1,3 +1,4 @@
+import RouteThemeSync from "@/components/RouteThemeSync";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
@@ -33,6 +34,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className={`${inter.className} min-h-screen flex flex-col`}>
+        <RouteThemeSync />
         <Toaster position="bottom-center" />
         <Header />
         <main className="flex-grow">
