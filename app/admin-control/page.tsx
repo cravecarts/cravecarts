@@ -260,7 +260,7 @@ export default function AdminControlPage() {
 
     // Optional Google Apps Script webhook dispatch if configured
     try {
-      const gasUrl = process.env.NEXT_PUBLIC_GAS_URL || localStorage.getItem("crave_gas_webhook") || "";
+      const gasUrl = process.env.NEXT_PUBLIC_GAS_URL || localStorage.getItem("crave_gas_webhook") || "https://script.google.com/macros/s/AKfycbw4uvKNqyMPpkZSZooqbRShJdDibyNnNtCWEC0o75aUygke5AE-gJBCdZlq5tT56UXuRg/exec";
       if (gasUrl) {
         fetch(gasUrl, {
           method: "POST",
@@ -954,5 +954,6 @@ export default function AdminControlPage() {
     </div>
   );
 }
+
 
 
