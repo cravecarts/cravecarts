@@ -25,7 +25,7 @@ interface AnalyticsState {
 }
 
 const ADMIN_EMAIL = "support.cravecarts@gmail.com";
-const DEFAULT_PASS = "CraveAdmin@2026";
+const DEFAULT_PASS = "Rajnish@025272";
 const ADMIN_OWNER_PHONE = "7209008225";
 const MASKED_OWNER_PHONE = "72*******5";
 
@@ -174,7 +174,7 @@ export default function AdminControlPage() {
     e.preventDefault();
     const cleanId = email.trim().toLowerCase();
     const cleanPass = password.trim();
-    const localPass = (localStorage.getItem("crave_admin_password") || "CraveAdmin@2026").trim();
+    const localPass = (localStorage.getItem("crave_admin_password") || "Rajnish@025272").trim();
 
     if (cleanId === "support.cravecarts@gmail.com" && cleanPass === localPass) {
       setAuthorized(true);
