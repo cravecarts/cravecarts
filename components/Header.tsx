@@ -85,7 +85,7 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
         {/* Right Side: Mobile Install + My Order + Cart + Hamburger */}
         <div className="flex items-center gap-2">
           <div className="md:hidden">
-            <InstallAppButton className="inline-flex items-center gap-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[11px] px-2 py-1.5 rounded-lg" />
+            <InstallAppButton />
           </div>
 
           <Link
@@ -168,7 +168,7 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
             Shopkeeper Login
           </Link>
           <div className="pt-1">
-            <InstallAppButton className="w-full justify-center inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm" />
+            <InstallAppButton />
           </div>
         </div>
       )}

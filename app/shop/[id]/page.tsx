@@ -255,7 +255,20 @@ const itemsSummary = shop.order_mode === "Menu"
       <div className="card p-6 mb-8 bg-slate-900 border-slate-800">
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-2xl font-bold text-white mb-1">{shop.name}</h1>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="text-2xl font-bold text-white mb-1">{shop.name}</h1>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `Order from ${shop.name} on CraveCarts (Japla 822116): ${typeof window !== "undefined" ? window.location.href : "https://cravecarts.vercel.app"}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/50 bg-emerald-950/70 px-3 py-1.5 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500 hover:text-slate-950 transition-colors"
+              >
+                <span>📲</span>
+                <span>Share on WhatsApp</span>
+              </a>
+            </div>
             <p className="text-slate-400 text-sm mb-2">{shop.category}</p>
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <MapPin size={14} className="text-cyan-500" />
