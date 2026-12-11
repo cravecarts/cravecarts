@@ -31,16 +31,22 @@ export default function ThemeSwitcher() {
 
     if (mode === "light") {
       styleTag.innerHTML = `
-        body { background-color: #f6f5f0 !important; color: #0f172a !important; }
-        .bg-slate-950, .bg-slate-950\\/80, .bg-slate-950\\/90 { background-color: #f6f5f0 !important; color: #0f172a !important; }
-        .bg-slate-900, .bg-slate-900\\/90, .bg-slate-900\\/60 { background-color: #ffffff !important; color: #0f172a !important; border-color: #e2e8f0 !important; }
+        body, main { background-color: #f6f5f0 !important; color: #0f172a !important; }
+        header, nav { background-color: #ffffff !important; border-bottom: 1px solid #cbd5e1 !important; }
+        header a, nav a, header button, nav button, header span, nav span { color: #0f172a !important; }
+        .bg-slate-950, .bg-slate-950\\/80, .bg-slate-950\\/90 { background-color: #ffffff !important; color: #0f172a !important; }
+        .bg-slate-900, .bg-slate-900\\/90, .bg-slate-900\\/60, .bg-slate-800 { background-color: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+        .from-slate-900 { background-image: linear-gradient(to right, #ffffff, #ecfeff, #ffffff) !important; border-color: #06b6d4 !important; }
         .text-white, .text-slate-100, .text-slate-200 { color: #0f172a !important; }
-        .text-slate-300, .text-slate-400 { color: #475569 !important; }
-        .border-slate-800, .border-slate-700 { border-color: #cbd5e1 !important; }
+        .text-slate-300, .text-slate-400 { color: #334155 !important; }
+        .text-cyan-300, .text-cyan-400 { color: #0e7490 !important; }
+        .border-slate-800, .border-slate-700, .border-slate-700\\/80 { border-color: #cbd5e1 !important; }
+        .bg-cyan-500, .bg-cyan-500 span, .bg-emerald-500, .bg-emerald-500 span { color: #020617 !important; }
       `;
     } else if (mode === "dark") {
       styleTag.innerHTML = `
-        body { background-color: #02040a !important; color: #f8fafc !important; }
+        body, main { background-color: #02040a !important; color: #f8fafc !important; }
+        header, nav { background-color: #050811 !important; }
         .bg-slate-950 { background-color: #02040a !important; }
         .bg-slate-900 { background-color: #090d16 !important; }
       `;
