@@ -181,6 +181,10 @@ export default function GlobalCartDrawer() {
       setErrorMsg("Please fill Name, Phone Number, and Full Address.");
       return;
     }
+    if (orderFor === "LOVED_ONES" && !recipientPhone.trim()) {
+      setErrorMsg("Please enter Loved One's phone number for delivery.");
+      return;
+    }
 
     try {
       localStorage.setItem(
@@ -205,7 +209,7 @@ export default function GlobalCartDrawer() {
       "--------------------------------",
       ...lines,
       "--------------------------------",
-      `*Order For:* ${orderFor === "LOVED_ONES" ? "Loved Ones (" + (recipientName.trim() || "Recipient") + (recipientPhone.trim() ? " - " + recipientPhone.trim() : "") + ")" : "Self"}\n*Items Total:* ₹${itemTotal}`,
+      `*Order For:* ${orderFor === "LOVED_ONES" ? "Loved Ones (" + (recipientName.trim() || "Recipient") + " - " + recipientPhone.trim() + ")" : "Self"}\n*Items Total:* ₹${itemTotal}`,
       `*Customer:* ${name}`,
       `*Phone:* ${phone}`,
       `*Address:* ${address}${landmark ? " (Landmark: " + landmark + ")" : ""}`,
@@ -449,7 +453,7 @@ export default function GlobalCartDrawer() {
                           />
                           <input
                             type="tel"
-                            placeholder="Loved One's Phone Number (Optional)"
+                            placeholder="Loved One's Phone Number *"
                             value={recipientPhone}
                             onChange={(e) => setRecipientPhone(e.target.value)}
                             className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-400 focus:border-pink-400 focus:outline-none"
