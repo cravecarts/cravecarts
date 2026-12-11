@@ -208,7 +208,7 @@ export default function ThreeLineMenuDrawer() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Admin Email (support.cravecarts@gmail.com)"
+                  placeholder="Admin Email" autoComplete="off"
                   className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
                 />
                 <input
@@ -523,3 +523,4 @@ export default function ThreeLineMenuDrawer() {
     </>
   );
 }
+
