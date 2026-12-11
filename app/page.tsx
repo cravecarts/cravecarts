@@ -1,4 +1,5 @@
 "use client";
+import SmartInstallBanner from "@/components/SmartInstallBanner";
 import { fetchSheetApprovedShops } from "@/lib/liveShops";
 
 import { useState } from 'react';
@@ -19,13 +20,7 @@ export default function Home() {
   return (
     <div className="container mx-auto px-4 py-8">
       {/* PWA Install Prompt Banner */}
-      <div className="bg-cyan-900/20 border border-cyan-800 p-4 rounded-xl mb-8 flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-bold text-cyan-400">📲 Install CraveCarts App</h2>
-          <p className="text-xs text-slate-300">Fast ordering directly from your home screen.</p>
-        </div>
-        <button className="bg-cyan-600 text-white px-4 py-2 rounded-lg text-sm font-bold">Install</button>
-      </div>
+      <SmartInstallBanner />
 
       {/* Category Pills */}
       <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar mb-8">
