@@ -94,7 +94,7 @@ export default function Home() {
                     <img
                       src={getDemoShopPhoto(shop)}
                       alt={String(shop.name || '')}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105 z-0"
                       loading="lazy"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
