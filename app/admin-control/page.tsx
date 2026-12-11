@@ -195,7 +195,7 @@ export default function AdminControlPage() {
     setOtpInput("");
 
     const msgText = `?? CraveCarts Admin Security OTP: *${code6}*\n\nAdmin password change karne ke liye is OTP ka upyog karein (10 min valid). Agar aapne request nahi ki hai to kisi ke saath share na karein.`;
-    const waUrl = `https://wa.me/91${MASKED_OWNER_PHONE}?text=${encodeURIComponent(msgText)}`;
+    const waUrl = `https://wa.me/91${ADMIN_OWNER_PHONE}?text=${encodeURIComponent(msgText)}`;
     window.open(waUrl, "_blank", "noopener,noreferrer");
 
     // Optional Google Apps Script webhook dispatch if configured
