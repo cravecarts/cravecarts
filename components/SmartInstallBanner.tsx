@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import React, { useEffect, useState } from "react";
 
 declare global {
@@ -9,7 +9,7 @@ declare global {
 }
 
 export default function SmartInstallBanner() {
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [promptReady, setPromptReady] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
@@ -22,32 +22,39 @@ export default function SmartInstallBanner() {
       window.__craveAppInstalled === true;
 
     if (standalone) {
-      setIsInstalled(true);
+      setPromptReady(false);
       return;
     }
 
+    if (window.__craveInstallPrompt) {
+      setPromptReady(true);
+    }
+
+    const onReady = () => setPromptReady(true);
     const onInstalled = () => {
       window.__craveAppInstalled = true;
-      setIsInstalled(true);
+      window.__craveInstallPrompt = null;
+      setPromptReady(false);
     };
 
+    window.addEventListener("crave-install-ready", onReady);
     window.addEventListener("appinstalled", onInstalled);
-    return () => window.removeEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("crave-install-ready", onReady);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
   }, []);
 
-  if (isInstalled || dismissed) return null;
+  if (!promptReady || dismissed) return null;
 
-  async function handleInstall() {
+  async function handleOneClickInstall() {
     const promptEvent = window.__craveInstallPrompt;
-    if (promptEvent) {
-      await promptEvent.prompt();
-      const choice = await promptEvent.userChoice;
-      window.__craveInstallPrompt = null;
-      if (choice?.outcome === "accepted") {
-        setIsInstalled(true);
-      }
-    } else {
-      alert("Browser ke upar daayein taraf 3-dots menu (⋮) par tap karke 'Add to Home screen' ya 'Install app' chunein.");
+    if (!promptEvent) return;
+    await promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    window.__craveInstallPrompt = null;
+    if (choice?.outcome === "accepted") {
+      setPromptReady(false);
     }
   }
 
@@ -60,7 +67,7 @@ export default function SmartInstallBanner() {
       <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          onClick={handleInstall}
+          onClick={handleOneClickInstall}
           className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl transition"
         >
           Install

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import React, { useEffect, useState } from "react";
 
 declare global {
@@ -9,7 +9,7 @@ declare global {
 }
 
 export default function InstallAppButton({ className = "" }: { className?: string }) {
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [promptReady, setPromptReady] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -21,39 +21,46 @@ export default function InstallAppButton({ className = "" }: { className?: strin
       window.__craveAppInstalled === true;
 
     if (standalone) {
-      setIsInstalled(true);
+      setPromptReady(false);
       return;
     }
 
+    if (window.__craveInstallPrompt) {
+      setPromptReady(true);
+    }
+
+    const onReady = () => setPromptReady(true);
     const onInstalled = () => {
       window.__craveAppInstalled = true;
-      setIsInstalled(true);
+      window.__craveInstallPrompt = null;
+      setPromptReady(false);
     };
 
+    window.addEventListener("crave-install-ready", onReady);
     window.addEventListener("appinstalled", onInstalled);
-    return () => window.removeEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("crave-install-ready", onReady);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
   }, []);
 
-  if (isInstalled) return null;
+  if (!promptReady) return null;
 
-  async function handleInstall() {
+  async function handleOneClickInstall() {
     const promptEvent = window.__craveInstallPrompt;
-    if (promptEvent) {
-      await promptEvent.prompt();
-      const choice = await promptEvent.userChoice;
-      window.__craveInstallPrompt = null;
-      if (choice?.outcome === "accepted") {
-        setIsInstalled(true);
-      }
-    } else {
-      alert("Browser ke upar daayein taraf 3-dots menu (⋮) par tap karke 'Add to Home screen' ya 'Install app' chunein.");
+    if (!promptEvent) return;
+    await promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    window.__craveInstallPrompt = null;
+    if (choice?.outcome === "accepted") {
+      setPromptReady(false);
     }
   }
 
   return (
     <button
       type="button"
-      onClick={handleInstall}
+      onClick={handleOneClickInstall}
       className={
         className ||
         "inline-flex items-center gap-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm transition"
