@@ -829,7 +829,7 @@ export default function AdminControlPage() {
         <div className="rounded-xl border border-slate-700 bg-slate-950 p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-cyan-300">
-              ?? Add Items ({category}) � Naam select/type karein aur apna Price (?) dalein
+              Add Items ({category}) � Naam select/type karein aur apna Price (?) dalein
             </span>
             <span className="text-[11px] text-slate-400">{addedItemsList.length} items added</span>
           </div>
@@ -875,8 +875,8 @@ export default function AdminControlPage() {
           </div>
 
           {/* Quick-tap suggestions for current category */}
-          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
-            {(CATEGORY_ITEM_SUGGESTIONS[category] || []).slice(0, 18).map((sug) => (
+          <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pr-1">
+            {(CATEGORY_ITEM_SUGGESTIONS[category] || []).map((sug) => (
               <button
                 key={sug}
                 type="button"
