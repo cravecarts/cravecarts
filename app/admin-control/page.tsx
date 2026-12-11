@@ -25,6 +25,7 @@ interface AnalyticsState {
 
 const ADMIN_EMAIL = "support.cravecarts@gmail.com";
 const DEFAULT_PASS = "CraveAdmin@2026";
+const ADMIN_OWNER_PHONE = "7209008225";
 
 export default function AdminControlPage() {
   const [authorized, setAuthorized] = useState(false);
@@ -55,6 +56,11 @@ export default function AdminControlPage() {
   const [statusMsg, setStatusMsg] = useState("");
   const [newAdminPass, setNewAdminPass] = useState("");
   const [passNotice, setPassNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [otpInput, setOtpInput] = useState("");
+  const [generatedOtp, setGeneratedOtp] = useState("");
+  const [otpExpiry, setOtpExpiry] = useState(0);
+  const [otpSent, setOtpSent] = useState(false);
+  const [lastChangedAt, setLastChangedAt] = useState("");
 
   useEffect(() => {
     try {
@@ -85,6 +91,8 @@ export default function AdminControlPage() {
       const orders = JSON.parse(localStorage.getItem("crave_orders") || "[]");
       if (Array.isArray(orders)) setOrdersList(orders);
 
+      const savedLastChanged = localStorage.getItem("crave_admin_pass_changed_at") || "";
+      if (savedLastChanged) setLastChangedAt(savedLastChanged);
       const savedRate = Number(localStorage.getItem("crave_commission_rate"));
       if (savedRate > 0) setCommissionRate(savedRate);
     } catch {}
@@ -173,21 +181,88 @@ export default function AdminControlPage() {
     localStorage.setItem("crave_commission_rate", String(clean));
   }
 
+  function handleSendPasswordOtp() {
+    if (newAdminPass.trim().length < 6) {
+      setPassNotice({ type: "err", text: "Pehle kam se kam 6 characters ka naya password dalein." });
+      setTimeout(() => setPassNotice(null), 4000);
+      return;
+    }
+    const code6 = String(Math.floor(100000 + Math.random() * 900000));
+    setGeneratedOtp(code6);
+    setOtpExpiry(Date.now() + 10 * 60 * 1000);
+    setOtpSent(true);
+    setOtpInput("");
+
+    const msgText = `?? CraveCarts Admin Security OTP: *${code6}*\n\nAdmin password change karne ke liye is OTP ka upyog karein (10 min valid). Agar aapne request nahi ki hai to kisi ke saath share na karein.`;
+    const waUrl = `https://wa.me/91${ADMIN_OWNER_PHONE}?text=${encodeURIComponent(msgText)}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+
+    // Optional Google Apps Script webhook dispatch if configured
+    try {
+      const gasUrl = process.env.NEXT_PUBLIC_GAS_URL || localStorage.getItem("crave_gas_webhook") || "";
+      if (gasUrl) {
+        fetch(gasUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "admin_password_otp",
+            phone: ADMIN_OWNER_PHONE,
+            otp: code6,
+            time: new Date().toLocaleString("en-IN"),
+          }),
+        }).catch(() => {});
+      }
+    } catch {}
+
+    setPassNotice({
+      type: "ok",
+      text: `6-digit OTP aapke number +91 ${ADMIN_OWNER_PHONE} (WhatsApp) par bheja gaya hai. Neeche OTP dalkar verify karein.`,
+    });
+  }
+
   function updateAdminPassword(e: React.FormEvent) {
     e.preventDefault();
     if (newAdminPass.trim().length < 6) {
       setPassNotice({ type: "err", text: "Password kam se kam 6 characters ka hona chahiye." });
-      setTimeout(() => setPassNotice(null), 4000);
       return;
     }
+    if (!otpSent || !generatedOtp) {
+      setPassNotice({ type: "err", text: `Pehle "Send OTP to ${ADMIN_OWNER_PHONE}" par click karke OTP mangwayein.` });
+      return;
+    }
+    if (Date.now() > otpExpiry) {
+      setOtpSent(false);
+      setGeneratedOtp("");
+      setPassNotice({ type: "err", text: "OTP expire ho gaya hai. Kripya naya OTP bhejein." });
+      return;
+    }
+    if (otpInput.trim() !== generatedOtp) {
+      setPassNotice({ type: "err", text: "Galat OTP! Kripya 7209008225 par aaya sahi 6-digit OTP dalein." });
+      return;
+    }
+
+    const nowFormatted = new Date().toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+
     localStorage.setItem("crave_admin_password", newAdminPass.trim());
+    localStorage.setItem("crave_admin_pass_changed_at", nowFormatted);
+    setLastChangedAt(nowFormatted);
     setNewAdminPass("");
-    setPassNotice({ type: "ok", text: "Password successfully changed!" });
-    setStatusMsg("Password successfully changed!");
-    setTimeout(() => {
-      setStatusMsg("");
-      setPassNotice(null);
-    }, 4500);
+    setOtpInput("");
+    setGeneratedOtp("");
+    setOtpSent(false);
+
+    const successText = `Password successfully changed on ${nowFormatted}!`;
+    setPassNotice({ type: "ok", text: successText });
+    setStatusMsg(successText);
+    setTimeout(() => setStatusMsg(""), 5000);
   }
 
   const totalOrdersCount = ordersList.length;
@@ -687,29 +762,65 @@ export default function AdminControlPage() {
         )}
       </div>
 
-      {/* 7. CHANGE ADMIN PASSWORD */}
+      {/* 7. CHANGE ADMIN PASSWORD WITH OTP & DATE LOG */}
       <form
         onSubmit={updateAdminPassword}
-        className="rounded-2xl border border-slate-800 bg-slate-900 p-5 flex flex-wrap items-center gap-3"
+        className="rounded-2xl border border-cyan-500/30 bg-slate-900 p-5 space-y-3"
       >
-        <div className="w-full flex flex-wrap items-center gap-3">
-        <input
-          type="password"
-          value={newAdminPass}
-          onChange={(e) => setNewAdminPass(e.target.value)}
-          placeholder="New Admin Password (min 6 chars)"
-          className="flex-1 min-w-[200px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-        />
-        <button
-          type="submit"
-          className="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 px-4 py-2 text-xs font-bold text-white"
-        >
-          Change Admin Password
-        </button>
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-extrabold text-white">?? Change Admin Password (OTP Protected)</h3>
+            <p className="text-[11px] text-slate-400">
+              Verification OTP registered owner number <strong className="text-cyan-300">+91 {ADMIN_OWNER_PHONE}</strong> par jayega.
+            </p>
+          </div>
+          {lastChangedAt && (
+            <span className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-bold text-slate-300">
+              ?? Last Changed: <span className="text-emerald-300">{lastChangedAt}</span>
+            </span>
+          )}
+        </div>
+
+        <div className="w-full flex flex-wrap items-center gap-2.5">
+          <input
+            type="password"
+            value={newAdminPass}
+            onChange={(e) => setNewAdminPass(e.target.value)}
+            placeholder="New Admin Password (min 6 chars)"
+            className="flex-1 min-w-[200px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={handleSendPasswordOtp}
+            className="rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 transition"
+          >
+            ?? Send OTP to {ADMIN_OWNER_PHONE}
+          </button>
+        </div>
+
+        {otpSent && (
+          <div className="w-full flex flex-wrap items-center gap-2.5 pt-1">
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={otpInput}
+              onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
+              placeholder="Enter 6-digit OTP"
+              className="w-44 rounded-xl border border-cyan-500/50 bg-slate-950 px-3 py-2.5 text-center text-sm font-black tracking-widest text-cyan-300 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded-xl bg-emerald-500 hover:bg-emerald-400 px-5 py-2.5 text-xs font-extrabold text-slate-950 transition"
+            >
+              Verify OTP &amp; Change Password
+            </button>
+          </div>
+        )}
+
         {passNotice && (
           <div
-            className={`w-full rounded-xl px-3.5 py-2 text-xs font-extrabold border ${
+            className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-extrabold border ${
               passNotice.type === "ok"
                 ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
                 : "bg-rose-500/20 border-rose-400/50 text-rose-300"
