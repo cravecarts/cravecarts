@@ -27,9 +27,10 @@ export default function ThreeLineMenuDrawer() {
   const [authError, setAuthError] = useState("");
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
 
-  const [senderContact, setSenderContact] = useState("");
+  const [senderName, setSenderName] = useState("");
   const [msgText, setMsgText] = useState("");
   const [msgSent, setMsgSent] = useState("");
+  const [lastMailto, setLastMailto] = useState("");
   const [largeText, setLargeText] = useState(false);
 
   useEffect(() => {
@@ -53,6 +54,7 @@ export default function ThreeLineMenuDrawer() {
 
   function openSubSheet(target: ActiveSheet) {
     setMsgSent("");
+    setLastMailto("");
     setAuthError("");
     setSheet(target);
     if (drawerRef.current) {
@@ -111,47 +113,34 @@ export default function ThreeLineMenuDrawer() {
     document.documentElement.style.fontSize = next ? "17px" : "16px";
   }
 
-  async function sendQuickNote(e: React.FormEvent, label: string) {
+  function sendQuickNote(e: React.FormEvent, label: string) {
     e.preventDefault();
-    if (!msgText.trim()) return;
+    if (!senderName.trim() || !msgText.trim()) return;
+
+    const cleanName = senderName.trim();
     const cleanMsg = msgText.trim();
-    const cleanContact = senderContact.trim() || "Not provided";
+
     try {
       const list = JSON.parse(localStorage.getItem("crave_user_feedbacks") || "[]");
       list.unshift({
         type: label,
-        contact: cleanContact,
+        name: cleanName,
         text: cleanMsg,
         date: new Date().toLocaleString("en-IN"),
       });
       localStorage.setItem("crave_user_feedbacks", JSON.stringify(list));
     } catch {}
 
-    setMsgSent("Sending message...");
-    try {
-      await fetch("https://formsubmit.co/ajax/support.cravecarts@gmail.com", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          _subject: `CraveCarts ${label} from Customer`,
-          Category: label,
-          Customer_Name_Or_Phone: cleanContact,
-          Message: cleanMsg,
-          Location: "Japla / Hussainabad (822116)",
-        }),
-      });
-    } catch {}
+    const subject = encodeURIComponent(`CraveCarts ${label} - ${cleanName}`);
+    const body = encodeURIComponent(`Name: ${cleanName}\nCategory: ${label}\nMessage: ${cleanMsg}`);
+    setLastMailto(`mailto:${ADMIN_EMAIL}?subject=${subject}&body=${body}`);
 
+    setSenderName("");
     setMsgText("");
-    setSenderContact("");
-    setMsgSent("Message bhej diya gaya! CraveCarts team (support.cravecarts@gmail.com) ko mil jayega.");
-    setTimeout(() => setMsgSent(""), 4500);
+    setMsgSent("Message save ho gaya! Admin Portal mein aur Email par bhejne ke liye ready hai.");
   }
 
-  const savedFeedbacks: { type: string; text: string; date: string }[] =
+  const savedFeedbacks: { type: string; name?: string; text: string; date: string }[] =
     typeof window !== "undefined"
       ? (() => {
           try {
@@ -208,7 +197,7 @@ export default function ThreeLineMenuDrawer() {
               </button>
             </div>
 
-            {/* ACTIVE SUB-SHEET APPEARS RIGHT AT THE TOP IMMEDIATELY ON CLICK */}
+            {/* Admin Login Sheet */}
             {sheet === "admin-login" && (
               <form
                 onSubmit={handleAdminSubmit}
@@ -224,20 +213,19 @@ export default function ThreeLineMenuDrawer() {
                     ✕ Close
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-300">
-                  Sirf authorized Admin Email aur Password se hi Admin Portal khulega.
-                </p>
                 <input
                   type="email"
                   required
+                  autoComplete="off"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Admin Email" autoComplete="off"
+                  placeholder="Admin Email"
                   className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
                 />
                 <input
                   type="password"
                   required
+                  autoComplete="off"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Admin Password"
@@ -253,6 +241,7 @@ export default function ThreeLineMenuDrawer() {
               </form>
             )}
 
+            {/* Contact Us Sheet (Strictly 2 Fields: 1st Name, 2nd Message) */}
             {sheet === "contact" && (
               <form
                 onSubmit={(e) => sendQuickNote(e, "Contact Us")}
@@ -271,39 +260,48 @@ export default function ThreeLineMenuDrawer() {
                 <p className="text-xs text-slate-700">
                   Email: <strong className="text-slate-950">support.cravecarts@gmail.com</strong>
                 </p>
-                <p className="text-xs text-slate-700">
-                  Service Area: <strong className="text-slate-950">Japla &amp; Hussainabad (822116)</strong>
-                </p>
+
+                {/* Column 1: Name */}
                 <input
                   type="text"
                   required
-                  value={senderContact}
-                  onChange={(e) => setSenderContact(e.target.value)}
-                  placeholder="Aapka Naam aur Mobile Number"
-                  className="w-full rounded-xl border border-stone-300 p-2.5 text-xs text-slate-900"
+                  value={senderName}
+                  onChange={(e) => setSenderName(e.target.value)}
+                  placeholder="Your Name"
+                  className="w-full rounded-xl border border-stone-300 p-2.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
                 />
-                <input
-                  type="text"
-                  value={senderContact}
-                  onChange={(e) => setSenderContact(e.target.value)}
-                  placeholder="Aapka Naam ya Mobile (Optional)"
-                  className="w-full rounded-xl border border-stone-300 p-2.5 text-xs text-slate-900"
-                />
+
+                {/* Column 2: Message */}
                 <textarea
-                  rows={2}
+                  rows={3}
                   required
                   value={msgText}
                   onChange={(e) => setMsgText(e.target.value)}
-                  placeholder="Apna sawal ya message likhein..."
-                  className="w-full rounded-xl border border-stone-300 p-2.5 text-xs text-slate-900"
+                  placeholder="Write your message..."
+                  className="w-full rounded-xl border border-stone-300 p-2.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
                 />
-                {msgSent && <p className="text-xs font-bold text-emerald-600">{msgSent}</p>}
-                <button type="submit" className="w-full rounded-xl bg-emerald-600 text-white font-bold text-xs py-2.5">
+
+                {msgSent && (
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-300 p-2.5 space-y-1.5">
+                    <p className="text-xs font-bold text-emerald-700">✅ {msgSent}</p>
+                    {lastMailto && (
+                      <a
+                        href={lastMailto}
+                        className="inline-block rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white"
+                      >
+                        📧 Direct Gmail Se Bhejein
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                <button type="submit" className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5">
                   Send Message
                 </button>
               </form>
             )}
 
+            {/* Your Feedback Sheet */}
             {sheet === "your-feedback" && (
               <div className="rounded-2xl bg-white border-2 border-slate-800 p-4 space-y-2 shadow-lg">
                 <div className="flex items-center justify-between">
@@ -317,7 +315,7 @@ export default function ThreeLineMenuDrawer() {
                 ) : (
                   savedFeedbacks.map((f, idx) => (
                     <div key={idx} className="rounded-lg bg-stone-100 p-2 text-xs">
-                      <span className="font-bold text-slate-800">{f.type}</span> •{" "}
+                      <span className="font-bold text-slate-900">{f.name || "Customer"}</span> ({f.type}) •{" "}
                       <span className="text-[10px] text-slate-500">{f.date}</span>
                       <p className="text-slate-700 mt-0.5">{f.text}</p>
                     </div>
@@ -326,6 +324,7 @@ export default function ThreeLineMenuDrawer() {
               </div>
             )}
 
+            {/* About Sheet */}
             {sheet === "about" && (
               <div className="rounded-2xl bg-white border-2 border-slate-800 p-4 space-y-1.5 text-xs text-slate-700 shadow-lg">
                 <div className="flex items-center justify-between">
@@ -341,6 +340,7 @@ export default function ThreeLineMenuDrawer() {
               </div>
             )}
 
+            {/* Send Feedback Sheet (Strictly 2 Fields: 1st Name, 2nd Message) */}
             {sheet === "send-feedback" && (
               <form
                 onSubmit={(e) => sendQuickNote(e, "App Feedback")}
@@ -352,21 +352,46 @@ export default function ThreeLineMenuDrawer() {
                     ✕ Close
                   </button>
                 </div>
+
+                <input
+                  type="text"
+                  required
+                  value={senderName}
+                  onChange={(e) => setSenderName(e.target.value)}
+                  placeholder="Your Name"
+                  className="w-full rounded-xl border border-stone-300 p-2.5 text-xs text-slate-900"
+                />
+
                 <textarea
-                  rows={2}
+                  rows={3}
                   required
                   value={msgText}
                   onChange={(e) => setMsgText(e.target.value)}
-                  placeholder="App experience ya naye feature ka sujhav dein..."
+                  placeholder="Write your feedback..."
                   className="w-full rounded-xl border border-stone-300 p-2.5 text-xs text-slate-900"
                 />
-                {msgSent && <p className="text-xs font-bold text-emerald-600">{msgSent}</p>}
+
+                {msgSent && (
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-300 p-2.5 space-y-1.5">
+                    <p className="text-xs font-bold text-emerald-700">✅ {msgSent}</p>
+                    {lastMailto && (
+                      <a
+                        href={lastMailto}
+                        className="inline-block rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white"
+                      >
+                        📧 Direct Gmail Se Bhejein
+                      </a>
+                    )}
+                  </div>
+                )}
+
                 <button type="submit" className="w-full rounded-xl bg-slate-900 text-white font-bold text-xs py-2.5">
                   Submit Feedback
                 </button>
               </form>
             )}
 
+            {/* Safety Emergency Sheet */}
             {sheet === "safety" && (
               <div className="rounded-2xl bg-rose-50 border-2 border-rose-500 p-4 space-y-2 text-xs shadow-lg">
                 <div className="flex items-center justify-between">
@@ -389,6 +414,7 @@ export default function ThreeLineMenuDrawer() {
               </div>
             )}
 
+            {/* Accessibility Sheet */}
             {sheet === "accessibility" && (
               <div className="rounded-2xl bg-white border-2 border-slate-800 p-4 flex items-center justify-between shadow-lg">
                 <div>
@@ -407,6 +433,7 @@ export default function ThreeLineMenuDrawer() {
               </div>
             )}
 
+            {/* Settings Sheet */}
             {sheet === "settings" && (
               <div className="rounded-2xl bg-white border-2 border-slate-800 p-4 space-y-2 text-xs shadow-lg">
                 <div className="flex items-center justify-between">
@@ -562,4 +589,3 @@ export default function ThreeLineMenuDrawer() {
     </>
   );
 }
-
