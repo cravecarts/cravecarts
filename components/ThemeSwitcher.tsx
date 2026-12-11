@@ -34,11 +34,25 @@ export default function ThemeSwitcher() {
         /* 1. Page Background: Clean Off-White with Pitch Black Text */
         html, body, main { background-color: #f5f4ef !important; color: #090d16 !important; }
 
-        /* 2. Top Navbar / Header: Rich Jet Black Bar with Crisp White Text & Icons */
-        header, nav, header > div, nav > div { background-color: #090d16 !important; color: #ffffff !important; border-color: #1e293b !important; }
-        header a, nav a, header button, nav button, header span, nav span { color: #ffffff !important; }
+        /* 2. Top Navbar: Rich Jet Black Bar, keeping Active Tab Highlight intact */
+        header, nav, header > div, nav > div { background-color: #090d16 !important; border-color: #1e293b !important; }
+        header a:not([class*="emerald"]):not([class*="cyan"]),
+        nav a:not([class*="emerald"]):not([class*="cyan"]),
+        header button:not([class*="emerald"]):not([class*="cyan"]),
+        nav button:not([class*="emerald"]):not([class*="cyan"]) { color: #e2e8f0 !important; }
+        header a[class*="emerald"], nav a[class*="emerald"],
+        header button[class*="emerald"], nav button[class*="emerald"],
+        header .text-emerald-400, nav .text-emerald-400 {
+          color: #34d399 !important;
+          font-weight: 800 !important;
+          border-bottom: 2px solid #34d399 !important;
+        }
+        header a[class*="cyan"], nav a[class*="cyan"],
+        header .text-cyan-400, nav .text-cyan-400 {
+          color: #22d3ee !important;
+          font-weight: 800 !important;
+        }
         header svg, nav svg { color: #ffffff !important; stroke: #ffffff !important; }
-        header .text-cyan-400, nav .text-cyan-400 { color: #22d3ee !important; }
 
         /* 3. Current Location Card: Pure White Card with Black Text & Bold Border */
         .bg-gradient-to-r { background-image: none !important; background-color: #ffffff !important; border: 1.5px solid #090d16 !important; box-shadow: 0 4px 14px rgba(0,0,0,0.06) !important; }
