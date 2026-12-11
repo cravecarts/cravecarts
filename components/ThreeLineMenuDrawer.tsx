@@ -162,7 +162,7 @@ export default function ThreeLineMenuDrawer() {
         }}
         aria-label="Open Menu"
         style={{ position: "fixed", top: "14px", right: "14px", zIndex: 99999 }}
-        className="flex items-center gap-1.5 rounded-full border-2 border-cyan-400 bg-slate-950 px-3 py-2 text-xs font-extrabold text-white shadow-2xl hover:bg-cyan-500 hover:text-slate-950 transition"
+        className="flex items-center gap-1.5 rounded-full border-2 border-cyan-400 bg-slate-950 px-3 py-2 text-xs font-extrabold text-white shadow-2xl hover:!bg-cyan-400 hover:!text-slate-950 transition"
       >
         <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.6} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -589,3 +589,4 @@ export default function ThreeLineMenuDrawer() {
     </>
   );
 }
+
