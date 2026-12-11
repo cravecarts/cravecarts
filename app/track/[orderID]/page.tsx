@@ -97,6 +97,12 @@ function TrackOrderContent() {
             <div className="rounded-xl bg-slate-950 p-3 text-xs text-slate-300 space-y-1">
               <p><span className="text-slate-500">Customer:</span> {order.customer.name} ({order.customer.phone})</p>
               <p><span className="text-slate-500">Address:</span> {order.customer.address}, Japla 822116</p>
+              <p>
+                <span className="text-slate-500">Order For:</span>{" "}
+                {order.orderFor === "LOVED_ONES"
+                  ? `Loved Ones${order.recipient?.name ? " — " + order.recipient.name : ""}${order.recipient?.phone ? " (" + order.recipient.phone + ")" : ""}`
+                  : "Self"}
+              </p>
             </div>
           )}
         </div>

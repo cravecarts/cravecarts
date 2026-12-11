@@ -36,6 +36,9 @@ export default function GlobalCartDrawer() {
   const [landmark, setLandmark] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [paymentMode, setPaymentMode] = useState<"UPI" | "COD">("UPI");
+  const [orderFor, setOrderFor] = useState<"SELF" | "LOVED_ONES">("SELF");
+  const [recipientName, setRecipientName] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
   const [upiMethod, setUpiMethod] = useState<"ID" | "QR">("ID");
   const [copiedUpi, setCopiedUpi] = useState(false);
   const demoUpiId = "demo-shop@upi";
@@ -202,7 +205,7 @@ export default function GlobalCartDrawer() {
       "--------------------------------",
       ...lines,
       "--------------------------------",
-      `*Items Total:* ₹${itemTotal}`,
+      `*Order For:* ${orderFor === "LOVED_ONES" ? "Loved Ones (" + (recipientName.trim() || "Recipient") + (recipientPhone.trim() ? " - " + recipientPhone.trim() : "") + ")" : "Self"}\n*Items Total:* ₹${itemTotal}`,
       `*Customer:* ${name}`,
       `*Phone:* ${phone}`,
       `*Address:* ${address}${landmark ? " (Landmark: " + landmark + ")" : ""}`,
@@ -213,6 +216,7 @@ export default function GlobalCartDrawer() {
     try {
       const existingOrders = JSON.parse(localStorage.getItem("cravecarts_orders") || "[]");
       const newOrder = {
+        orderFor,
         id: orderId,
         createdAt: new Date().toISOString(),
         status: "Order Placed",
@@ -220,6 +224,7 @@ export default function GlobalCartDrawer() {
         total: itemTotal,
         items,
         customer: { name, phone, address, landmark, pinCode: "822116" },
+        recipient: orderFor === "LOVED_ONES" ? { name: recipientName.trim(), phone: recipientPhone.trim() } : null,
       };
       localStorage.setItem(
         "cravecarts_orders",
@@ -405,6 +410,53 @@ export default function GlobalCartDrawer() {
                       onChange={(e) => setLandmark(e.target.value)}
                       className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
                     />
+
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/95 p-3 space-y-2.5">
+                      <p className="text-xs font-extrabold text-cyan-300">Order For</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setOrderFor("SELF")}
+                          className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+                            orderFor === "SELF"
+                              ? "border-cyan-400 bg-cyan-950/70 text-cyan-200"
+                              : "border-slate-700 bg-slate-950 text-slate-400"
+                          }`}
+                        >
+                          🙋 For Myself
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOrderFor("LOVED_ONES")}
+                          className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+                            orderFor === "LOVED_ONES"
+                              ? "border-pink-400 bg-pink-950/60 text-pink-200"
+                              : "border-slate-700 bg-slate-950 text-slate-400"
+                          }`}
+                        >
+                          💝 For Loved Ones
+                        </button>
+                      </div>
+
+                      {orderFor === "LOVED_ONES" && (
+                        <div className="space-y-2 pt-1">
+                          <input
+                            type="text"
+                            placeholder="Loved One's Name (Optional)"
+                            value={recipientName}
+                            onChange={(e) => setRecipientName(e.target.value)}
+                            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-400 focus:border-pink-400 focus:outline-none"
+                          />
+                          <input
+                            type="tel"
+                            placeholder="Loved One's Phone Number (Optional)"
+                            value={recipientPhone}
+                            onChange={(e) => setRecipientPhone(e.target.value)}
+                            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-400 focus:border-pink-400 focus:outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
                     <div className="rounded-xl border border-slate-800 bg-slate-900/95 p-3 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-extrabold text-cyan-300">Payment Method (Demo)</p>
