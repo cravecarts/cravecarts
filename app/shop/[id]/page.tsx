@@ -3,7 +3,7 @@ import BillSummaryCard from "@/components/BillSummaryCard";
 import ShopReviews from "@/components/ShopReviews";
 import GpsLocationPin from "@/components/GpsLocationPin";
 import { fetchSheetApprovedShops } from "@/lib/liveShops";
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { INITIAL_SHOPS, INITIAL_MENU_ITEMS, INITIAL_ADMIN_SETTINGS } from "@/lib/mockStore";
 import { CartItem } from "@/types";
 import { compressImage, isRestrictedContent, validatePinCode, validateIndianMobile } from "@/lib/utils";
@@ -22,6 +22,7 @@ function ShopContent() {
 
   // Cart & Checkout state
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [pastOrdersCount, setPastOrdersCount] = useState(0);
   const [fulfillment, setFulfillment] = useState<'Delivery' | 'Pickup'>('Delivery');
   const [pickupSlot, setPickupSlot] = useState('15 min');
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'Prepaid'>('COD');
@@ -39,8 +40,37 @@ function ShopContent() {
   const [listNote, setListNote] = useState('');
 
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const deliveryFee = fulfillment === 'Delivery' ? (cartTotal >= 199 ? 0 : 20) : 0;
-  const grandTotal = cartTotal + deliveryFee;
+  const isFirstFiveOrders = pastOrdersCount < 5;
+  const isFreeDelivery = isFirstFiveOrders || cartTotal > 199;
+  const deliveryFee = fulfillment === 'Delivery' ? (isFreeDelivery ? 0 : 20) : 0;
+  const platformFee = cartTotal > 0 ? (isFirstFiveOrders ? 0 : 5) : 0;
+  const grandTotal = cartTotal + deliveryFee + platformFee;
+
+  useEffect(() => {
+    const cleanPhone = (customerPhone || "").replace(/\D/g, "").slice(-10);
+    if (cleanPhone.length !== 10) {
+      setPastOrdersCount(0);
+      return;
+    }
+    let localCount = 0;
+    try {
+      const prev = JSON.parse(localStorage.getItem("cravecarts_my_orders") || "[]");
+      localCount = prev.filter((o: any) => String(o.phone || "").replace(/\D/g, "").slice(-10) === cleanPhone).length;
+    } catch {}
+    setPastOrdersCount(localCount);
+
+    fetch("https://script.google.com/macros/s/AKfycbyZqAMTcRVJOsizs6IaFhKCGKE5T96o7zuLhLj3d4saVbmShySRKXd4dNaPnZg5VsGXKw/exec")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res && Array.isArray(res.orders)) {
+          const sheetCount = res.orders.filter(
+            (o: any) => String(o.phone || "").replace(/\D/g, "").slice(-10) === cleanPhone
+          ).length;
+          setPastOrdersCount(Math.max(localCount, sheetCount));
+        }
+      })
+      .catch(() => {});
+  }, [customerPhone]);
 
   const handleAddToCart = (item: any) => {
     if (isRestrictedContent(item.name)) {
@@ -127,8 +157,8 @@ const itemsSummary = shop.order_mode === "Menu"
       "*Items:*\n" + itemsSummary + "\n\n" +
       "*--- Bill Summary ---*\n" +
       "Item Total: Rs. " + cartTotal + "\n" +
-      "Delivery Charge: " + (fulfillment === "Delivery" ? (cartTotal > 199 ? "FREE (Above Rs.199)" : "Rs. 20") : "Rs. 0 (Pickup)") + "\n" +
-      "Platform Fee: Rs. " + 5 + "\n" +
+      "Delivery Charge: " + (fulfillment === "Delivery" ? (isFirstFiveOrders ? "FREE (Order #" + (pastOrdersCount + 1) + "/5 Offer)" : cartTotal > 199 ? "FREE (Above Rs.199)" : "Rs. 20") : "Rs. 0 (Pickup)") + "\n" +
+      "Platform Fee: " + (platformFee === 0 ? "FREE (Order #" + (pastOrdersCount + 1) + "/5 Offer)" : "Rs. " + platformFee) + "\n" +
       "*Total:* Rs. " + (grandTotal) + " (" + (paymentMethod) + ")\n" +
       "*Customer:* " + customerName + " (" + customerPhone + ")\n" +
       "*Address:* " + (fulfillment) + "\n\n" +
@@ -255,7 +285,7 @@ const itemsSummary = shop.order_mode === "Menu"
                 : 'border-slate-800 bg-slate-950 text-slate-400'
             }`}
           >
-            <Truck size={18} /> Home Delivery ({cartTotal > 199 ? 'FREE' : '₹20'})
+            <Truck size={18} /> Home Delivery ({isFreeDelivery ? 'FREE' : '₹20'})
           </button>
           <button
             type="button"
@@ -363,7 +393,8 @@ const itemsSummary = shop.order_mode === "Menu"
             </h3>
             <BillSummaryCard
               itemTotal={cartTotal}
-              deliveryFee={fulfillment === 'Delivery' ? (cartTotal > 199 ? 0 : 20) : 0}
+              deliveryFee={deliveryFee}
+              isFirstFiveOrders={isFirstFiveOrders}
               platformFee={5}
             />
             {Number(0) > 0 && (

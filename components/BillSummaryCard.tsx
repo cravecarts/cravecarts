@@ -6,6 +6,7 @@ interface BillSummaryCardProps {
   deliveryFee?: number;
   platformFee?: number;
   onTotalChange?: (grandTotal: number, tip: number) => void;
+  isFirstFiveOrders?: boolean;
 }
 
 export default function BillSummaryCard({
@@ -13,6 +14,7 @@ export default function BillSummaryCard({
   deliveryFee = 20,
   platformFee = 5,
   onTotalChange,
+  isFirstFiveOrders = false,
 }: BillSummaryCardProps) {
   const [tip, setTip] = useState<number>(0);
   const [customMode, setCustomMode] = useState(false);
@@ -21,7 +23,7 @@ export default function BillSummaryCard({
   const safeItemTotal = Math.max(0, Number(itemTotal) || 0);
   const mrpTotal = Math.round(safeItemTotal * 1.2);
   const savedAmount = Math.max(0, mrpTotal - safeItemTotal);
-  const isFreeDelivery = safeItemTotal > 199;
+  const isFreeDelivery = isFirstFiveOrders || safeItemTotal > 199;
   const effectiveDeliveryFee = safeItemTotal > 0 ? (isFreeDelivery ? 0 : deliveryFee) : 0;
   const remainingForFreeDelivery = Math.max(0, 200 - safeItemTotal);
   const grandTotal = safeItemTotal + effectiveDeliveryFee + (safeItemTotal > 0 ? platformFee : 0) + tip;
@@ -53,7 +55,9 @@ export default function BillSummaryCard({
           {safeItemTotal > 0 && (
         <div className={`mb-3 rounded-xl px-3 py-2 text-xs font-semibold ${isFreeDelivery ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}>
           {isFreeDelivery
-            ? "🎉 Badhai ho! ₹199 se zyada ke order par aapko FREE Delivery mil gayi hai."
+            ? isFirstFiveOrders
+            ? "🎁 Welcome Offer: Aapke pehle 5 orders par Delivery & Platform Fee bilkul FREE hai!"
+            : "🎉 Badhai ho! ₹199 se zyada ke order par aapko FREE Delivery mil gayi hai."
             : `🚚 ₹${remainingForFreeDelivery} ka samaan aur daaliye aur FREE Delivery paiye!`}
         </div>
       )}
