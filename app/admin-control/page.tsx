@@ -48,6 +48,7 @@ export default function AdminControlPage() {
   const [liveSyncStatus, setLiveSyncStatus] = useState("Syncing live data...");
   const [ordersList, setOrdersList] = useState<any[]>([]);
   const [commissionRate, setCommissionRate] = useState<number>(10);
+  const [gasWebhookUrl, setGasWebhookUrl] = useState<string>("https://script.google.com/macros/s/AKfycbw4uvKNqyMPpkZSZooqbRShJdDibyNnNtCWEC0o75aUygke5AE-gJBCdZlq5tT56UXuRg/exec");
 
   const [shops, setShops] = useState<ShopRecord[]>([]);
   const [messages, setMessages] = useState<{ type: string; name?: string; text: string; date: string }[]>([]);
@@ -476,7 +477,7 @@ export default function AdminControlPage() {
       <div className="rounded-2xl border border-cyan-500/30 bg-slate-900 p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-extrabold text-cyan-400">?? Daily Live Report (Last 7 Days)</h2>
+            <h2 className="text-sm font-extrabold text-cyan-400">Daily Live Report (Last 7 Days)</h2>
             <p className="text-[11px] text-slate-400">Har din ki website reach, visitors, app downloads aur orders ka daily record</p>
           </div>
           <span className="rounded-full bg-emerald-500/15 border border-emerald-500/40 px-3 py-1 text-[11px] font-bold text-emerald-300">
@@ -514,6 +515,50 @@ export default function AdminControlPage() {
 
       {/* 2. ORDERS, DELIVERY, CANCELLATION & COMMISSION REPORT */}
       <div className="rounded-2xl border border-emerald-500/30 bg-slate-900 p-5 space-y-4">
+
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-cyan-500/30 bg-slate-950 p-3 text-xs">
+          <span className="font-bold text-cyan-300">?? Cloud Order Sync URL:</span>
+          <input
+            type="url"
+            value={gasWebhookUrl}
+            onChange={(e) => setGasWebhookUrl(e.target.value)}
+            placeholder="https://script.google.com/macros/s/.../exec"
+            className="flex-1 min-w-[220px] rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const clean = gasWebhookUrl.trim() || "https://script.google.com/macros/s/AKfycbw4uvKNqyMPpkZSZooqbRShJdDibyNnNtCWEC0o75aUygke5AE-gJBCdZlq5tT56UXuRg/exec";
+              setGasWebhookUrl(clean);
+              localStorage.setItem("crave_gas_webhook", clean);
+              fetch(clean)
+                .then((r) => r.json())
+                .then((data) => {
+                  if (data?.ok && Array.isArray(data.orders)) {
+                    const localOrds = JSON.parse(localStorage.getItem("crave_orders") || "[]");
+                    const map = new Map<string, any>();
+                    [...data.orders, ...(Array.isArray(localOrds) ? localOrds : [])].forEach((o: any, idx: number) => {
+                      const key = String(o?.id || `ord-${idx}`);
+                      if (!map.has(key)) map.set(key, o);
+                    });
+                    const merged = Array.from(map.values());
+                    setOrdersList(merged);
+                    localStorage.setItem("crave_orders", JSON.stringify(merged));
+                  }
+                  setStatusMsg("Cloud Order Sync URL saved & live orders synced!");
+                  setTimeout(() => setStatusMsg(""), 4000);
+                })
+                .catch(() => {
+                  setStatusMsg("Cloud Order Sync URL saved!");
+                  setTimeout(() => setStatusMsg(""), 3500);
+                });
+            }}
+            className="rounded-lg bg-cyan-500 hover:bg-cyan-400 px-3.5 py-1.5 font-extrabold text-slate-950"
+          >
+            Save &amp; Sync Now
+          </button>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-emerald-400">
