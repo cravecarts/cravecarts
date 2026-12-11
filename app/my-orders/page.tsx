@@ -56,7 +56,7 @@ export default function MyOrdersPage() {
             <p className="text-sm text-slate-400">Apna Mobile Number ya Order ID daalkar live status dekhein</p>
           </div>
           <Link href="/" className="text-sm bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg">
-            ? Home
+            ← Home
           </Link>
         </div>
 
@@ -106,7 +106,7 @@ export default function MyOrdersPage() {
                     href={"/track/" + ordId}
                     className="inline-flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-xl whitespace-nowrap"
                   >
-                    Track Live ?
+                    Track Live →
                   </Link>
                 </div>
               );
@@ -126,7 +126,7 @@ export default function MyOrdersPage() {
                   href={"/track/" + ord.id}
                   className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-xl"
                 >
-                  Track Live ?
+                  Track Live →
                 </Link>
               </div>
             ))}
