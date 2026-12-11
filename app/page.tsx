@@ -100,7 +100,7 @@ export default function Home() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent ${!shop.is_open ? 'grayscale contrast-90' : ''}" />
           {!shop.is_open && (
             <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/45">
-              <span className="rounded-full bg-slate-900/90 border border-slate-600 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-200 shadow-lg">
+              <span className="rounded-full bg-slate-950/90 border-2 border-slate-400 px-5 py-2 text-base sm:text-lg font-extrabold uppercase tracking-widest text-white shadow-xl">
                 Closed
               </span>
             </div>
