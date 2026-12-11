@@ -1,6 +1,7 @@
 ﻿"use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import ThemeSwitcher from "./ThemeSwitcher";
 
 interface DishItem {
   name: string;
@@ -162,6 +163,7 @@ export default function FoodDiscoveryBar() {
           </span>
           <span>{userName ? `Hi, ${userName}` : "My Account"}</span>
         </Link>
+        <ThemeSwitcher />
 
         <button
           type="button"
