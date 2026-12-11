@@ -76,6 +76,10 @@ export default function AdminControlPage() {
 
   useEffect(() => {
     try {
+      if (sessionStorage.getItem("crave_admin_handoff") === "1") {
+        sessionStorage.removeItem("crave_admin_handoff");
+        setAuthorized(true);
+      }
       const rawStats = JSON.parse(localStorage.getItem("crave_analytics_data") || "{}");
       setAnalytics({
         totalViews: Number(rawStats.totalViews || 1),
@@ -173,7 +177,7 @@ export default function AdminControlPage() {
     if (email.trim().toLowerCase() === ADMIN_EMAIL && password === expectedPass) {
       setAuthorized(true);
     } else {
-      setError("Access Denied: Galat Admin Email ya Password!");
+      setError("Access Denied: Galat User ID ya Password!");
     }
   }
 
@@ -384,12 +388,12 @@ export default function AdminControlPage() {
 
           <div className="space-y-2.5">
             <input
-              type="email"
+              type="text"
               required
               autoComplete="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Admin Email"
+              placeholder="User ID"
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
             />
             <div className="relative w-full">

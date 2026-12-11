@@ -214,7 +214,7 @@ export default function ThreeLineMenuDrawer() {
                   autoComplete="off"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Admin Email"
+                  placeholder="User ID"
                   className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
                 />
                 <input
