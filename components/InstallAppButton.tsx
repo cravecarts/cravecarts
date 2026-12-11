@@ -1,48 +1,52 @@
 "use client";
 import React, { useEffect, useState } from "react";
 
+declare global {
+  interface Window {
+    __craveInstallPrompt?: any;
+    __craveAppInstalled?: boolean;
+  }
+}
+
 export default function InstallAppButton({ className = "" }: { className?: string }) {
-  const [canInstall, setCanInstall] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as any).standalone === true ||
-      localStorage.getItem("cravecarts_app_installed") === "1";
+      document.referrer.includes("android-app://") ||
+      window.__craveAppInstalled === true;
 
     if (standalone) {
-      setCanInstall(false);
+      setIsInstalled(true);
       return;
     }
 
-    if (window.__craveInstallPrompt) setCanInstall(true);
-
-    const onReady = () => setCanInstall(true);
     const onInstalled = () => {
-      localStorage.setItem("cravecarts_app_installed", "1");
-      setCanInstall(false);
+      window.__craveAppInstalled = true;
+      setIsInstalled(true);
     };
 
-    window.addEventListener("crave-install-ready", onReady);
     window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("crave-install-ready", onReady);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
+    return () => window.removeEventListener("appinstalled", onInstalled);
   }, []);
 
-  if (!canInstall) return null;
+  if (isInstalled) return null;
 
   async function handleInstall() {
     const promptEvent = window.__craveInstallPrompt;
-    if (!promptEvent) return;
-    await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    window.__craveInstallPrompt = null;
-    if (choice?.outcome === "accepted") {
-      localStorage.setItem("cravecarts_app_installed", "1");
-      setCanInstall(false);
+    if (promptEvent) {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      window.__craveInstallPrompt = null;
+      if (choice?.outcome === "accepted") {
+        setIsInstalled(true);
+      }
+    } else {
+      alert("Browser ke upar daayein taraf 3-dots menu (⋮) par tap karke 'Add to Home screen' ya 'Install app' chunein.");
     }
   }
 

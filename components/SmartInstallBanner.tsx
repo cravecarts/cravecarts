@@ -9,77 +9,45 @@ declare global {
 }
 
 export default function SmartInstallBanner() {
-  const [visible, setVisible] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const checkHidden = () => {
-      const standalone =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        (window.navigator as any).standalone === true ||
-        document.referrer.includes("android-app://") ||
-        window.__craveAppInstalled === true ||
-        localStorage.getItem("cravecarts_app_installed") === "1";
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as any).standalone === true ||
+      document.referrer.includes("android-app://") ||
+      window.__craveAppInstalled === true;
 
-      if (standalone) {
-        localStorage.setItem("cravecarts_app_installed", "1");
-        setVisible(false);
-        return true;
-      }
-      return false;
-    };
-
-    if (checkHidden()) return;
-
-    // Show banner only if browser has NOT already installed the app
-    setVisible(true);
-
-    const onReady = () => {
-      if (!checkHidden()) setVisible(true);
-    };
+    if (standalone) {
+      setIsInstalled(true);
+      return;
+    }
 
     const onInstalled = () => {
       window.__craveAppInstalled = true;
-      localStorage.setItem("cravecarts_app_installed", "1");
-      setVisible(false);
+      setIsInstalled(true);
     };
 
-    window.addEventListener("crave-install-ready", onReady);
     window.addEventListener("appinstalled", onInstalled);
-
-    // Also hide if browser getInstalledRelatedApps detects CraveCarts is already installed
-    const navAny = navigator as any;
-    if (typeof navAny.getInstalledRelatedApps === "function") {
-      navAny.getInstalledRelatedApps().then((apps: any[]) => {
-        if (apps && apps.length > 0) {
-          onInstalled();
-        }
-      }).catch(() => {});
-    }
-
-    return () => {
-      window.removeEventListener("crave-install-ready", onReady);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
+    return () => window.removeEventListener("appinstalled", onInstalled);
   }, []);
 
-  if (!visible) return null;
+  if (isInstalled || dismissed) return null;
 
-  async function handleSingleClickInstall() {
+  async function handleInstall() {
     const promptEvent = window.__craveInstallPrompt;
     if (promptEvent) {
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
       window.__craveInstallPrompt = null;
       if (choice?.outcome === "accepted") {
-        localStorage.setItem("cravecarts_app_installed", "1");
-        setVisible(false);
+        setIsInstalled(true);
       }
     } else {
-      // If prompt already used or app already installed in Chrome, mark installed and hide cleanly
-      localStorage.setItem("cravecarts_app_installed", "1");
-      setVisible(false);
+      alert("Browser ke upar daayein taraf 3-dots menu (⋮) par tap karke 'Add to Home screen' ya 'Install app' chunein.");
     }
   }
 
@@ -92,18 +60,15 @@ export default function SmartInstallBanner() {
       <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          onClick={handleSingleClickInstall}
+          onClick={handleInstall}
           className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl transition"
         >
           Install
         </button>
         <button
           type="button"
-          onClick={() => {
-            localStorage.setItem("cravecarts_app_installed", "1");
-            setVisible(false);
-          }}
-          aria-label="Dismiss"
+          onClick={() => setDismissed(true)}
+          aria-label="Close"
           className="text-slate-400 hover:text-white text-sm px-1.5 py-1"
         >
           &#10005;
