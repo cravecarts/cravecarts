@@ -1,24 +1,25 @@
 {
+  "id": "/",
   "name": "CraveCarts - Japla Food & Grocery Delivery",
   "short_name": "CraveCarts",
-  "description": "Fast food, sweets & grocery delivery in Japla / Hussainabad (822116). Managed by G-raphy and team.",
-  "start_url": "/",
+  "description": "Fast food, sweets & grocery delivery in Japla / Hussainabad (822116).",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0B132B",
   "theme_color": "#0B132B",
-  "orientation": "portrait",
   "icons": [
     {
-      "src": "/logo.png",
+      "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/logo.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
