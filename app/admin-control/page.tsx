@@ -222,7 +222,7 @@ export default function AdminControlPage() {
             </span>
             <h1 className="text-xl font-black text-white pt-1">CraveCarts Admin Portal</h1>
             <p className="text-xs text-slate-400">
-              Website reach, visitors, app downloads, orders, commission aur progress dekhne ke liye login karein.
+              Authorized personnel only. Please sign in to continue.
             </p>
           </div>
 
@@ -700,3 +700,4 @@ export default function AdminControlPage() {
     </div>
   );
 }
+
