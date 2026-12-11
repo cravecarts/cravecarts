@@ -35,6 +35,10 @@ export default function GlobalCartDrawer() {
   const [address, setAddress] = useState("");
   const [landmark, setLandmark] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [paymentMode, setPaymentMode] = useState<"UPI" | "COD">("UPI");
+  const [upiMethod, setUpiMethod] = useState<"ID" | "QR">("ID");
+  const [copiedUpi, setCopiedUpi] = useState(false);
+  const demoUpiId = "demo-shop@upi";
 
   // Draggable floating pill coordinates (default bottom-left above mobile bar)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
@@ -205,7 +209,33 @@ export default function GlobalCartDrawer() {
       "*Pin Code:* 822116 (Japla)",
     ].join("\n");
 
-    const waUrl = `https://wa.me/918873153272?text=${encodeURIComponent(msg)}`;
+    const orderId = "CC-" + Date.now().toString().slice(-6);
+    try {
+      const existingOrders = JSON.parse(localStorage.getItem("cravecarts_orders") || "[]");
+      const newOrder = {
+        id: orderId,
+        createdAt: new Date().toISOString(),
+        status: "Order Placed",
+        paymentMode,
+        total: itemTotal,
+        items,
+        customer: { name, phone, address, landmark, pinCode: "822116" },
+      };
+      localStorage.setItem(
+        "cravecarts_orders",
+        JSON.stringify([newOrder, ...(Array.isArray(existingOrders) ? existingOrders : [])])
+      );
+      localStorage.setItem("cravecarts_last_order_id", orderId);
+    } catch {}
+
+    const fullMsg = [
+      "🆔 *Order ID:* " + orderId,
+      msg,
+      "*Payment Mode:* " + (paymentMode === "UPI" ? "Demo UPI (" + upiMethod + ")" : "Cash on Delivery"),
+      "*Track Order:* https://cravecarts.vercel.app/track/" + orderId,
+    ].join("\n");
+
+    const waUrl = `https://wa.me/918873153272?text=${encodeURIComponent(fullMsg)}`;
     clearCart();
     setOpen(false);
     window.open(waUrl, "_blank");
@@ -375,6 +405,99 @@ export default function GlobalCartDrawer() {
                       onChange={(e) => setLandmark(e.target.value)}
                       className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
                     />
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/95 p-3 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-extrabold text-cyan-300">Payment Method (Demo)</p>
+                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                          Demo Mode
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMode("UPI")}
+                          className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+                            paymentMode === "UPI"
+                              ? "border-cyan-400 bg-cyan-950/70 text-cyan-200"
+                              : "border-slate-700 bg-slate-950 text-slate-400"
+                          }`}
+                        >
+                          📱 Demo UPI
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMode("COD")}
+                          className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+                            paymentMode === "COD"
+                              ? "border-emerald-400 bg-emerald-950/70 text-emerald-200"
+                              : "border-slate-700 bg-slate-950 text-slate-400"
+                          }`}
+                        >
+                          💵 Cash on Delivery
+                        </button>
+                      </div>
+
+                      {paymentMode === "UPI" && (
+                        <div className="rounded-lg border border-cyan-500/30 bg-slate-950 p-3 space-y-2.5">
+                          <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-900 p-1">
+                            <button
+                              type="button"
+                              onClick={() => setUpiMethod("ID")}
+                              className={`rounded-md py-1.5 text-xs font-bold transition-colors ${
+                                upiMethod === "ID"
+                                  ? "bg-cyan-500 text-slate-950"
+                                  : "text-slate-300 hover:text-white"
+                              }`}
+                            >
+                              UPI ID
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setUpiMethod("QR")}
+                              className={`rounded-md py-1.5 text-xs font-bold transition-colors ${
+                                upiMethod === "QR"
+                                  ? "bg-cyan-500 text-slate-950"
+                                  : "text-slate-300 hover:text-white"
+                              }`}
+                            >
+                              QR Code
+                            </button>
+                          </div>
+
+                          {upiMethod === "ID" ? (
+                            <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2 text-xs">
+                              <span className="truncate font-mono text-cyan-300">{demoUpiId}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(demoUpiId);
+                                  setCopiedUpi(true);
+                                  setTimeout(() => setCopiedUpi(false), 2000);
+                                }}
+                                className="rounded bg-cyan-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950"
+                              >
+                                {copiedUpi ? "Copied!" : "Copy ID"}
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="text-center">
+                              <img
+                                src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(
+                                  `upi://pay?pa=${demoUpiId}&pn=CraveCarts%20Demo&am=${itemTotal}&cu=INR`
+                                )}`}
+                                alt="Demo UPI QR Code"
+                                className="mx-auto h-32 w-32 rounded-lg bg-white p-1.5"
+                              />
+                            </div>
+                          )}
+
+                          <p className="text-[11px] text-slate-400">
+                            Demo preview only. Real shopkeeper UPI ID will be added when onboarding each shop.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
                     <button
                       type="submit"
                       className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-extrabold text-slate-950 shadow-lg hover:bg-emerald-400 transition-colors"
