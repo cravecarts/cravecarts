@@ -87,7 +87,7 @@ export default function Home() {
       {/* Shops Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredShops.map((shop) => (
-          <Link href={`/shop/${shop.id}`} key={shop.id} className="card p-5 group">
+          <Link href={`/shop/${shop.id}`} key={shop.id} className="card p-5 group ${!shop.is_open ? 'grayscale opacity-75' : ''}">
             <div className="flex justify-between items-start mb-3">
               <h3 className="text-lg font-bold group-hover:text-cyan-400 transition-colors">{/* Zomato-style Demo/Original Shop Photo Banner */}
                   <div className="relative -mx-4 -mt-4 mb-3 h-40 sm:h-44 overflow-hidden rounded-t-2xl bg-slate-800">
@@ -97,7 +97,14 @@ export default function Home() {
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105 z-0"
                       loading="lazy"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent ${!shop.is_open ? 'grayscale contrast-90' : ''}" />
+          {!shop.is_open && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/45">
+              <span className="rounded-full bg-slate-900/90 border border-slate-600 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-200 shadow-lg">
+                Closed
+              </span>
+            </div>
+          )}
                     <span className="absolute top-2.5 left-2.5 rounded-md bg-blue-600/95 px-2 py-0.5 text-[10px] font-extrabold text-white shadow">
                       {shop.category || "Featured"}
                     </span>
