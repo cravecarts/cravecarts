@@ -10,7 +10,7 @@ import { Shop } from '@/types';
 import Link from 'next/link';
 import { Store, Clock, MapPin } from 'lucide-react';
 
-const CATEGORIES = ['All', 'Hotels & Food', 'Sweets', 'Kirana & Ration', 'Paan & Cold Drinks', 'Medical', 'Other'];
+const CATEGORIES = ['All', 'Hotels & Food', 'Sweets', 'Kirana & Ration', 'Snacks & Cold Drinks', 'Medical', 'Other'];
 
 
 function getDemoShopPhoto(shop: any): string {
@@ -23,6 +23,9 @@ function getDemoShopPhoto(shop: any): string {
   }
   if (name.includes("crown") || name.includes("aakashdeep") || name.includes("amardeep") || name.includes("sunil") || name.includes("saurabh") || name.includes("g-raphy") || cat.includes("hotel") || cat.includes("food")) {
     return "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800&q=80&auto=format&fit=crop";
+  }
+  if (cat.includes("vegetable") || cat.includes("fruit") || name.includes("sabzi") || name.includes("fruit")) {
+    return "https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=800&q=80&auto=format&fit=crop";
   }
   if (cat.includes("kirana") || cat.includes("ration")) {
     return "https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&q=80&auto=format&fit=crop";

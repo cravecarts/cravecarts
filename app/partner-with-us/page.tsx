@@ -163,6 +163,7 @@ export default function PartnerWithUsPage() {
                   <option>Hotels & Food</option>
                   <option>Sweets</option>
                   <option>Kirana & Ration</option>
+            <option>Vegetables & Fruits</option>
                   <option>Cold Drinks & Snacks</option>
                   <option>Medical</option>
                   <option>Other</option>

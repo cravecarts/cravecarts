@@ -80,7 +80,7 @@ const ALL_DISHES: DishItem[] = [
   {
     name: "Cold Drinks",
     veg: true,
-    category: "Paan & Cold Drinks",
+    category: "Snacks & Cold Drinks",
     img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=300&q=80&auto=format&fit=crop",
   },
   {
