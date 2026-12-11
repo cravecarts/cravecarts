@@ -1,61 +1,134 @@
-'use client';
+"use client";
+import React, { useState } from "react";
+import Link from "next/link";
 
-import Link from 'next/link';
-import Image from 'next/image';
-import { ShoppingCart, Menu, User, MapPin } from 'lucide-react';
-import { useState } from 'react';
+interface HeaderProps {
+  cartCount?: number;
+  onCartClick?: () => void;
+}
 
-export default function Header() {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-[#0f172a]/80 backdrop-blur-md border-b border-slate-800">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <Image src="/logo.png" alt="CraveCarts Logo" width={40} height={40} className="rounded-md" />
-          <span className="text-xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+    <header className="sticky top-0 z-40 bg-[#0B132B]/95 backdrop-blur border-b border-slate-800/80 text-white">
+      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+        {/* Brand Logo */}
+        <Link href="/" className="flex items-center gap-2.5">
+          <img
+            src="/logo.png"
+            alt="CraveCarts"
+            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+            className="w-8 h-8 rounded-lg object-cover"
+          />
+          <span className="text-xl font-extrabold tracking-tight text-cyan-400">
             CraveCarts
           </span>
         </Link>
 
-        {/* Desktop Nav */}
+        {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-          <Link href="/" className="hover:text-cyan-400 transition-colors">Home</Link>
-            <a href="/my-orders" className="text-slate-300 hover:text-white transition font-medium">My Order</a>
-          <Link href="/partner-with-us" className="hover:text-cyan-400 transition-colors">Partner with Us</Link>
-          <Link href="/delivery" className="hover:text-cyan-400 transition-colors">Delivery Agency</Link>
-          <Link href="/partner" className="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-md transition-colors">Shop Login</Link>
+          <Link href="/" className="text-slate-200 hover:text-cyan-400 transition">
+            Home
+          </Link>
+          <Link href="/my-orders" className="text-emerald-400 hover:text-emerald-300 font-semibold transition">
+            My Order
+          </Link>
+          <Link href="/partner-with-us" className="text-slate-200 hover:text-cyan-400 transition">
+            Partner with Us
+          </Link>
+          <Link href="/delivery" className="text-slate-200 hover:text-cyan-400 transition">
+            Delivery Agency
+          </Link>
+          <Link
+            href="/partner"
+            className="bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition"
+          >
+            Shop Login
+          </Link>
         </nav>
 
-        <div className="flex items-center gap-4">
-          <div className="hidden sm:flex items-center gap-1 text-xs text-slate-400">
-            <MapPin size={14} className="text-cyan-500" />
-            <span>Japla, 822116</span>
-          </div>
+        {/* Right Side: Mobile My Order + Cart + Hamburger */}
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/my-orders"
+            className="md:hidden text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1.5 rounded-lg"
+          >
+            My Order
+          </Link>
 
-          <button className="relative p-2 text-slate-300 hover:text-white">
-            <ShoppingCart size={22} />
-            <span className="absolute top-0 right-0 w-4 h-4 bg-cyan-600 text-[10px] flex items-center justify-center rounded-full text-white font-bold">0</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (onCartClick) onCartClick();
+              else window.dispatchEvent(new Event("open-cravecarts-cart"));
+            }}
+            aria-label="Open Cart"
+            className="relative p-2 rounded-lg hover:bg-slate-800 transition"
+          >
+            <svg className="w-6 h-6 text-slate-200" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <span className="absolute -top-0.5 -right-0.5 bg-cyan-400 text-slate-950 text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">
+              {cartCount}
+            </span>
           </button>
 
           <button
-            className="md:hidden p-2 text-slate-300"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle Menu"
+            className="md:hidden p-2 rounded-lg hover:bg-slate-800 text-slate-200"
           >
-            <Menu size={24} />
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              {mobileMenuOpen ? (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              ) : (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              )}
+            </svg>
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden bg-slate-900 border-b border-slate-800 animate-in slide-in-from-top duration-300">
-          <div className="flex flex-col p-4 gap-4">
-            <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="p-2 hover:bg-slate-800 rounded">Home</Link>
-            <Link href="/partner-with-us" onClick={() => setIsMobileMenuOpen(false)} className="p-2 hover:bg-slate-800 rounded">Partner with Us</Link>
-            <Link href="/delivery" onClick={() => setIsMobileMenuOpen(false)} className="p-2 hover:bg-slate-800 rounded">Delivery Agency</Link>
-            <Link href="/partner" onClick={() => setIsMobileMenuOpen(false)} className="p-2 bg-cyan-900/30 text-cyan-400 rounded text-center font-bold">Shopkeeper Login</Link>
-          </div>
+      {/* Mobile Dropdown Drawer */}
+      {mobileMenuOpen && (
+        <div className="md:hidden bg-[#0B132B] border-t border-slate-800 px-5 py-4 space-y-3 text-base">
+          <Link
+            href="/"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-1.5 text-slate-100 hover:text-cyan-400"
+          >
+            Home
+          </Link>
+          <Link
+            href="/my-orders"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-1.5 text-emerald-400 font-bold"
+          >
+            My Order
+          </Link>
+          <Link
+            href="/partner-with-us"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-1.5 text-slate-100 hover:text-cyan-400"
+          >
+            Partner with Us
+          </Link>
+          <Link
+            href="/delivery"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-1.5 text-slate-100 hover:text-cyan-400"
+          >
+            Delivery Agency
+          </Link>
+          <Link
+            href="/partner"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block w-full text-center bg-slate-800/90 border border-slate-700 text-cyan-300 font-semibold py-2.5 rounded-xl mt-2"
+          >
+            Shopkeeper Login
+          </Link>
         </div>
       )}
     </header>
