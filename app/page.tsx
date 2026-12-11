@@ -5,7 +5,7 @@ import SmartInstallBanner from "@/components/SmartInstallBanner";
 import { fetchSheetApprovedShops } from "@/lib/liveShops";
 
 import { useState, useEffect  } from 'react';
-import { INITIAL_SHOPS } from '@/lib/mockStore';
+import { INITIAL_SHOPS, INITIAL_MENU_ITEMS } from '@/lib/mockStore';
 import { Shop } from '@/types';
 import Link from 'next/link';
 import { Store, Clock, MapPin } from 'lucide-react';
@@ -51,6 +51,23 @@ function isRealAddedShop(shop: any): boolean {
   );
 }
 
+function getMatchingItemsForShop(shop: any, query: string): any[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const shopMenu = Array.isArray(shop?.menu)
+    ? shop.menu
+    : Array.isArray(shop?.items)
+    ? shop.items
+    : typeof INITIAL_MENU_ITEMS !== "undefined" && Array.isArray(INITIAL_MENU_ITEMS)
+    ? INITIAL_MENU_ITEMS.filter((m: any) => String(m.shop_id) === String(shop?.id))
+    : [];
+  return shopMenu.filter(
+    (item: any) =>
+      String(item?.name || "").toLowerCase().includes(q) ||
+      String(item?.category || "").toLowerCase().includes(q)
+  );
+}
+
 export default function Home() {
   const [nightClosed, setNightClosed] = useState(false);
 
@@ -70,10 +87,20 @@ export default function Home() {
     return () => clearInterval(timer);
   }, []);
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [globalSearch, setGlobalSearch] = useState("");
 
   const filteredShops = selectedCategory === 'All'
     ? INITIAL_SHOPS
-    : INITIAL_SHOPS.filter(s => s.category === selectedCategory);
+    : INITIAL_SHOPS.filter(s => s.category === selectedCategory).filter((shop: any) => {
+    const q = globalSearch.trim().toLowerCase();
+    if (!q) return true;
+    const matchShop =
+      String(shop?.name || "").toLowerCase().includes(q) ||
+      String(shop?.category || "").toLowerCase().includes(q) ||
+      String(shop?.address || shop?.location || "").toLowerCase().includes(q);
+    const matchItems = getMatchingItemsForShop(shop, q).length > 0;
+    return matchShop || matchItems;
+  });
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -103,7 +130,31 @@ export default function Home() {
 
       {/* Shops Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {nightClosed && (
+        <div className="col-span-full mb-3">
+        <div className="relative mx-auto max-w-2xl">
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+            🔍
+          </span>
+          <input
+            type="text"
+            value={globalSearch}
+            onChange={(e) => setGlobalSearch(e.target.value)}
+            placeholder="Search shops, hotels, sweets, or dishes (e.g. Paneer, Biryani, Rasgulla)..."
+            className="w-full rounded-2xl border border-slate-700/80 bg-slate-900/90 pl-11 pr-20 py-3 text-sm text-white placeholder-slate-400 shadow-lg focus:border-cyan-400 focus:outline-none"
+          />
+          {globalSearch && (
+            <button
+              type="button"
+              onClick={() => setGlobalSearch("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700 hover:text-white"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+
+      {nightClosed && (
         <div className="col-span-full mb-2 rounded-2xl border border-amber-500/40 bg-slate-900/90 px-4 py-3 text-center text-sm font-semibold text-amber-300 shadow-md">
           Delivery is closed after 11:00 PM. Orders resume at 7:00 AM.
         </div>
@@ -147,7 +198,23 @@ export default function Home() {
                   )}</h3>
             </div>
             <p className="text-sm text-slate-400 mb-4">{shop.category}</p>
-            <div className="flex items-center gap-4 text-xs text-slate-500">
+          {(() => {
+            const matchedDishes = getMatchingItemsForShop(shop, globalSearch);
+            if (!globalSearch.trim() || matchedDishes.length === 0) return null;
+            return (
+              <div className="mb-3 flex flex-wrap gap-1.5">
+                {matchedDishes.slice(0, 3).map((d: any, idx: number) => (
+                  <span
+                    key={idx}
+                    className="rounded-lg border border-cyan-500/40 bg-cyan-950/70 px-2 py-0.5 text-[11px] font-semibold text-cyan-300"
+                  >
+                    🍽️ {d.name} • ₹{d.price}
+                  </span>
+                ))}
+              </div>
+            );
+          })()}
+          <div className="flex items-center gap-4 text-xs text-slate-500">
               <div className="flex items-center gap-1">
                 <MapPin size={14} />
                 {shop.landmark}
