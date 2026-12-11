@@ -162,8 +162,14 @@ export default function GlobalCartDrawer() {
 
       {/* Slide-over Multi-Item Cart & Unified Checkout Drawer */}
       {open && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
-          <div className="flex h-full w-full max-w-md flex-col border-l border-slate-800 bg-slate-950 text-white shadow-2xl">
+        <div
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-[80] flex justify-end bg-black/75 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-full w-full max-w-md flex-col border-l border-slate-800 bg-slate-950 text-white shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
               <div className="flex items-center gap-2">
                 <ShoppingBag className="text-cyan-400" size={20} />
@@ -182,9 +188,11 @@ export default function GlobalCartDrawer() {
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-lg bg-slate-800 p-1.5 text-slate-300 hover:text-white"
+                  aria-label="Close Cart"
+                  className="inline-flex items-center gap-1 rounded-xl border border-rose-500/50 bg-rose-950/70 px-3 py-1.5 text-xs font-extrabold text-rose-200 hover:bg-rose-600 hover:text-white transition-colors"
                 >
-                  <X size={18} />
+                  <X size={16} />
+                  <span>Close</span>
                 </button>
               </div>
             </div>
@@ -196,6 +204,13 @@ export default function GlobalCartDrawer() {
                   <p className="mt-1 text-xs text-slate-400">
                     Open any shop and add multiple items—they will all collect here for single checkout.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    className="mt-4 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-400 transition-colors"
+                  >
+                    ✕ Close & Browse Shops
+                  </button>
                 </div>
               ) : (
                 <>
