@@ -21,7 +21,10 @@ export default function BillSummaryCard({
   const safeItemTotal = Math.max(0, Number(itemTotal) || 0);
   const mrpTotal = Math.round(safeItemTotal * 1.2);
   const savedAmount = Math.max(0, mrpTotal - safeItemTotal);
-  const grandTotal = safeItemTotal + (safeItemTotal > 0 ? deliveryFee + platformFee : 0) + tip;
+  const isFreeDelivery = safeItemTotal > 199;
+  const effectiveDeliveryFee = safeItemTotal > 0 ? (isFreeDelivery ? 0 : deliveryFee) : 0;
+  const remainingForFreeDelivery = Math.max(0, 200 - safeItemTotal);
+  const grandTotal = safeItemTotal + effectiveDeliveryFee + (safeItemTotal > 0 ? platformFee : 0) + tip;
 
   useEffect(() => {
     try {
@@ -47,7 +50,14 @@ export default function BillSummaryCard({
             Bill Summary
           </h3>
 
-          {/* Item Total */}
+          {safeItemTotal > 0 && (
+        <div className={`mb-3 rounded-xl px-3 py-2 text-xs font-semibold ${isFreeDelivery ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}>
+          {isFreeDelivery
+            ? "🎉 Badhai ho! ₹199 se zyada ke order par aapko FREE Delivery mil gayi hai."
+            : `🚚 ₹${remainingForFreeDelivery} ka samaan aur daaliye aur FREE Delivery paiye!`}
+        </div>
+      )}
+      {/* Item Total */}
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-slate-700">Item total</span>
             <div className="flex items-center gap-1.5">
@@ -69,7 +79,14 @@ export default function BillSummaryCard({
               </p>
             </div>
             <span className="font-bold text-slate-900">
-              ₹{safeItemTotal > 0 ? deliveryFee : 0}
+              {isFreeDelivery ? (
+            <span className="font-bold text-emerald-600">
+              <span className="mr-1.5 text-slate-400 line-through font-normal">₹{deliveryFee}</span>
+              FREE
+            </span>
+          ) : (
+            <>₹{effectiveDeliveryFee}</>
+          )}
             </span>
           </div>
 
