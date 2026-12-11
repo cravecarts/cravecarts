@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { ShoppingBag, X, Plus, Minus, Trash2, Send } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { ShoppingBag, X, Plus, Minus, Trash2, Send, GripVertical } from "lucide-react";
 
 export interface GlobalCartItem {
   id: string;
@@ -36,12 +36,35 @@ export default function GlobalCartDrawer() {
   const [landmark, setLandmark] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
+  // Draggable floating pill coordinates (default bottom-left above mobile bar)
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const draggingRef = useRef(false);
+  const movedRef = useRef(false);
+  const offsetRef = useRef({ dx: 0, dy: 0 });
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+
   const sync = () => {
     setItems(readGlobalCart());
   };
 
   useEffect(() => {
     sync();
+    try {
+      const savedPos = JSON.parse(localStorage.getItem("cravecarts_cart_pos") || "null");
+      if (savedPos && typeof savedPos.x === "number" && typeof savedPos.y === "number") {
+        const maxX = Math.max(8, window.innerWidth - 150);
+        const maxY = Math.max(8, window.innerHeight - 56);
+        setPos({
+          x: Math.min(Math.max(8, savedPos.x), maxX),
+          y: Math.min(Math.max(8, savedPos.y), maxY),
+        });
+      } else {
+        setPos({ x: 16, y: Math.max(80, window.innerHeight - 76) });
+      }
+    } catch {
+      setPos({ x: 16, y: Math.max(80, window.innerHeight - 76) });
+    }
+
     try {
       const saved = JSON.parse(localStorage.getItem("cravecarts_customer_profile") || "null");
       if (saved) {
@@ -51,16 +74,63 @@ export default function GlobalCartDrawer() {
         if (saved.landmark) setLandmark(saved.landmark);
       }
     } catch {}
+
+    const handleOpenCart = () => setOpen(true);
     window.addEventListener("cravecarts-cart-updated", sync);
     window.addEventListener("storage", sync);
-    window.addEventListener("cravecarts-open-cart", () => setOpen(true));
+    window.addEventListener("cravecarts-open-cart", handleOpenCart);
     const t = setInterval(sync, 1500);
     return () => {
       window.removeEventListener("cravecarts-cart-updated", sync);
       window.removeEventListener("storage", sync);
+      window.removeEventListener("cravecarts-open-cart", handleOpenCart);
       clearInterval(t);
     };
   }, []);
+
+  const clampPos = (x: number, y: number) => {
+    const w = btnRef.current?.offsetWidth || 145;
+    const h = btnRef.current?.offsetHeight || 46;
+    const maxX = Math.max(8, window.innerWidth - w - 8);
+    const maxY = Math.max(8, window.innerHeight - h - 8);
+    return {
+      x: Math.min(Math.max(8, x), maxX),
+      y: Math.min(Math.max(8, y), maxY),
+    };
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!pos) return;
+    draggingRef.current = true;
+    movedRef.current = false;
+    offsetRef.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!draggingRef.current) return;
+    const next = clampPos(e.clientX - offsetRef.current.dx, e.clientY - offsetRef.current.dy);
+    if (pos && (Math.abs(next.x - pos.x) > 4 || Math.abs(next.y - pos.y) > 4)) {
+      movedRef.current = true;
+    }
+    setPos(next);
+  };
+
+  const onPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+    if (pos) {
+      try {
+        localStorage.setItem("cravecarts_cart_pos", JSON.stringify(pos));
+      } catch {}
+    }
+    if (!movedRef.current) {
+      setOpen(true);
+    }
+  };
 
   const totalQty = items.reduce((s, it) => s + Number(it.qty || 1), 0);
   const itemTotal = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
@@ -143,28 +213,36 @@ export default function GlobalCartDrawer() {
 
   return (
     <>
-      {/* Always-visible Floating Cart Pill (bottom-left so it never overlaps right-side Menu pill) */}
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Open Cart"
-        className="fixed bottom-5 left-4 z-50 inline-flex items-center gap-2 rounded-full border border-cyan-400/60 bg-slate-950/95 px-4 py-2.5 text-sm font-extrabold text-white shadow-2xl shadow-cyan-950/50 hover:border-cyan-300 hover:bg-slate-900 transition-all"
-      >
-        <ShoppingBag size={18} className="text-cyan-400" />
-        <span>Cart</span>
-        <span className="rounded-full bg-cyan-400 px-2 py-0.5 text-xs font-black text-slate-950">
-          {totalQty}
-        </span>
-        {itemTotal > 0 && (
-          <span className="text-xs font-bold text-emerald-300">• ₹{itemTotal}</span>
-        )}
-      </button>
+      {/* Draggable Floating Cart Pill — customer can drag & position anywhere on screen */}
+      {pos && (
+        <button
+          ref={btnRef}
+          type="button"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          style={{ left: `${pos.x}px`, top: `${pos.y}px`, touchAction: "none" }}
+          aria-label="Draggable Floating Cart"
+          title="Tap to open Cart • Drag to move anywhere"
+          className="fixed z-[65] inline-flex cursor-grab active:cursor-grabbing select-none items-center gap-1.5 rounded-full border border-cyan-400/70 bg-slate-950/95 px-3.5 py-2.5 text-sm font-extrabold text-white shadow-2xl shadow-cyan-950/60 hover:border-cyan-300"
+        >
+          <GripVertical size={14} className="text-slate-500" />
+          <ShoppingBag size={17} className="text-cyan-400" />
+          <span>Cart</span>
+          <span className="rounded-full bg-cyan-400 px-2 py-0.5 text-xs font-black text-slate-950">
+            {totalQty}
+          </span>
+          {itemTotal > 0 && (
+            <span className="text-xs font-bold text-emerald-300">• ₹{itemTotal}</span>
+          )}
+        </button>
+      )}
 
       {/* Slide-over Multi-Item Cart & Unified Checkout Drawer */}
       {open && (
         <div
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-[80] flex justify-end bg-black/75 backdrop-blur-xs"
+          className="fixed inset-0 z-[90] flex justify-end bg-black/75 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -189,7 +267,7 @@ export default function GlobalCartDrawer() {
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close Cart"
-                  className="inline-flex items-center gap-1 rounded-xl border border-rose-500/50 bg-rose-950/70 px-3 py-1.5 text-xs font-extrabold text-rose-200 hover:bg-rose-600 hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1 rounded-xl border border-rose-500/50 bg-rose-950/80 px-3 py-1.5 text-xs font-extrabold text-rose-200 hover:bg-rose-600 hover:text-white transition-colors"
                 >
                   <X size={16} />
                   <span>Close</span>
