@@ -53,23 +53,28 @@ function TrackOrderContent() {
     { num: 4, label: "Delivered" },
   ];
 
+  const lat = step >= 4 ? 24.5345 : step === 3 ? 24.5322 : 24.5305;
+  const lon = step >= 4 ? 84.0068 : step === 3 ? 84.0045 : 84.0022;
+  const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.012}%2C${lat - 0.008}%2C${lon + 0.012}%2C${lat + 0.008}&layer=mapnik&marker=${lat}%2C${lon}`;
+
   return (
     <div className="min-h-screen bg-[#0B132B] text-white px-4 py-8">
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
+      <div className="max-w-2xl mx-auto space-y-6">
+        <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-white">Order #{orderID}</h1>
             <p className="text-sm text-slate-400">Japla / Hussainabad (822116)</p>
           </div>
           <div className="text-right">
-            <span className="text-xs text-slate-400 block">Live Status</span>
-            <span className="text-lg font-bold text-emerald-400">
-              {step === 4 ? "Delivered ?" : step === 3 ? "On the Way (~10 mins)" : step === 2 ? "Preparing (~20 mins)" : "Confirmed (~25 mins)"}
+            <span className="text-xs text-slate-400 block">Estimated Delivery</span>
+            <span className="text-lg font-bold text-cyan-400">
+              {step === 4 ? "Delivered" : step === 3 ? "~10 mins" : step === 2 ? "~18 mins" : "~25 mins"}
             </span>
           </div>
         </div>
 
-        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 mb-6">
+        {/* 4-Step Progress Bar */}
+        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
           <div className="grid grid-cols-4 gap-2 text-center">
             {steps.map((s) => {
               const done = step >= s.num;
@@ -80,7 +85,7 @@ function TrackOrderContent() {
                       done ? "bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/30" : "bg-slate-800 text-slate-400"
                     }`}
                   >
-                    {done ? "?" : s.num}
+                    {done ? "OK" : s.num}
                   </div>
                   <span className={`text-xs font-medium ${done ? "text-white" : "text-slate-500"}`}>
                     {s.label}
@@ -91,6 +96,7 @@ function TrackOrderContent() {
           </div>
         </div>
 
+        {/* Real Order Details from Google Sheet */}
         {loading ? (
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 text-center text-slate-400">
             Live order details load ho rahe hain...
@@ -131,16 +137,6 @@ function TrackOrderContent() {
                 <p className="text-sm text-slate-300">{order.address}</p>
               </div>
             )}
-
-            <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
-              <span className="text-xs text-slate-400">Need help with this order?</span>
-              <a
-                href="tel:+917209000000"
-                className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs px-4 py-2 rounded-lg"
-              >
-                Call CraveCarts Support
-              </a>
-            </div>
           </div>
         ) : (
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 text-center">
@@ -149,8 +145,57 @@ function TrackOrderContent() {
           </div>
         )}
 
-        <div className="mt-6 flex justify-between text-sm">
-          <Link href="/my-orders" className="text-emerald-400 hover:underline">? My Orders</Link>
+        {/* Delivery Partner Card */}
+        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold text-sm">
+              DP
+            </div>
+            <div>
+              <p className="font-bold text-white">
+                {order?.rider || (step >= 3 ? "CraveCarts Rider (On Route)" : "Assigning Rider...")}
+              </p>
+              <p className="text-xs text-slate-400">
+                {step === 4 ? "Order Delivered Safely" : step === 3 ? "Out for Delivery in Japla" : "Delivery Partner"}
+              </p>
+            </div>
+          </div>
+          <a
+            href="tel:+917209000000"
+            className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs px-4 py-2.5 rounded-xl whitespace-nowrap"
+          >
+            Call Partner
+          </a>
+        </div>
+
+        {/* Live Delivery Tracking Map */}
+        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
+              <h2 className="font-semibold text-sm text-white">Live Delivery Tracking - Japla (822116)</h2>
+            </div>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${lat},${lon}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-cyan-400 hover:underline"
+            >
+              Open in Google Maps
+            </a>
+          </div>
+          <div className="w-full h-64 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+            <iframe
+              title="Live Delivery Map"
+              src={mapUrl}
+              className="w-full h-full border-0"
+              loading="lazy"
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-between text-sm pt-2">
+          <Link href="/my-orders" className="text-emerald-400 hover:underline">Back to My Orders</Link>
           <Link href="/" className="text-slate-400 hover:text-white">Back to Home</Link>
         </div>
       </div>
