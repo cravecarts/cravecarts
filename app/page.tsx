@@ -1,4 +1,5 @@
 "use client";
+import FoodDiscoveryBar from "@/components/FoodDiscoveryBar";
 import SmartInstallBanner from "@/components/SmartInstallBanner";
 import { fetchSheetApprovedShops } from "@/lib/liveShops";
 
