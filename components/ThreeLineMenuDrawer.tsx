@@ -411,11 +411,7 @@ export default function ThreeLineMenuDrawer() {
 
             {/* Admin Portal & Contact Us */}
             <div className="rounded-2xl bg-white border border-stone-200 shadow-sm overflow-hidden divide-y divide-stone-200">
-              <button
-                type="button"
-                onClick={handleAdminClick}
-                className="w-full flex items-center justify-between px-4 py-3.5 text-left hover:bg-stone-50 transition"
-              >
+              <a href="/admin-control" className="w-full flex items-center justify-between px-4 py-3.5 text-left hover:bg-stone-50 transition">
                 <div className="flex items-center gap-3">
                   <span className="text-lg">🔐</span>
                   <div>
@@ -426,7 +422,7 @@ export default function ThreeLineMenuDrawer() {
                   </div>
                 </div>
                 <span className="text-slate-400 font-bold">›</span>
-              </button>
+              </a>
 
               <button
                 type="button"
