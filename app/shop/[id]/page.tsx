@@ -91,7 +91,7 @@ function ShopContent() {
     }
 
     const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
-    const itemsSummary = shop.order_mode === "Menu"
+const itemsSummary = shop.order_mode === "Menu"
       ? cart.map((i: any) => i.name + " x" + i.quantity).join(", ")
       : ("Kirana List: " + (listNote || "Photo Attached"));
     const params = new URLSearchParams({
@@ -127,6 +127,13 @@ function ShopContent() {
       "Confirm & Track: " + trackUrl
     );
     window.open("https://wa.me/" + formattedPhone + "?text=" + waText, "_blank");
+
+    
+    try {
+      const prev = JSON.parse(localStorage.getItem("cravecarts_my_orders") || "[]");
+      prev.unshift({ id: orderId, shop: shop.name, items: itemsSummary, phone: customerPhone, date: new Date().toISOString() });
+      localStorage.setItem("cravecarts_my_orders", JSON.stringify(prev.slice(0, 20)));
+    } catch {}
 
     window.location.href = `/track/${orderId}`; }
     router.push(`/track/${orderId}`);
