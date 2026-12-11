@@ -462,7 +462,7 @@ export default function ThreeLineMenuDrawer() {
                   <div>
                     <p className="text-sm font-extrabold text-slate-950">Admin Portal</p>
                     <p className="text-[11px] text-slate-500">
-                      {isAdminUnlocked ? "Unlocked • Open Dashboard" : "Email & Password Protected"}
+                      {isAdminUnlocked ? "Unlocked • Open Dashboard" : "Restricted Access"}
                     </p>
                   </div>
                 </div>
