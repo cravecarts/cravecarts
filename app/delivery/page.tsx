@@ -65,6 +65,7 @@ export default function DeliveryPortal() {
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
             <Truck className="text-cyan-400" /> Delivery Agency Portal
           </h1>
+        <div className="mb-4 bg-rose-950/60 border border-rose-500/40 rounded-xl p-3.5 text-xs text-rose-200"><strong>Delivery Boy Legal Compliance:</strong> Kisi bhi dukaandar ke kehne par ya apni marzi se cigarette, tobacco, alcohol, ya koi illegal padarth deliver karna sakht mana hai. Aisa karne par permanent BLACKLIST kiya jayega aur CraveCarts / G-raphy team ki koi zimmedari nahi hogi � saara legal action seedhe delivery boy aur shopkeeper par hoga. <a href="/terms" className="underline text-cyan-300 font-semibold">Terms &amp; Conditions</a></div>
           <p className="text-xs text-slate-400 mt-1">Dispatch & Track local riders in Japla</p>
         </div>
       </div>

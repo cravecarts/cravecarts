@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { getAutoItemImage } from "@/lib/itemImages";
+import { findRestrictedWord } from "@/lib/restrictedFilter";
 
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyZqAMTcRVJOsizs61aFhKCGKE5T96o7zuLhLj3d4saVbm5hySRkXd4dNaPnZg5VsGXkw/exec";
 const ADMIN_WA = "917209008225";
@@ -13,15 +14,37 @@ export default function PartnerWithUsPage() {
   const [phone, setPhone] = useState("");
   const [shopImage, setShopImage] = useState("");
   const [menuText, setMenuText] = useState("Paneer Butter Masala - 140\nVeg Biryani - 110\nSpecial Thali - 120");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [blockedAlert, setBlockedAlert] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState("");
+
+  function validateCleanInput(text: string) {
+    const found = findRestrictedWord(text);
+    if (found) {
+      setBlockedAlert(`RESTRICTED ITEM DETECTED ("${found}"): Cigarette, tobacco, alcohol, ya illegal items CraveCarts par sakht mana hain. Kripya ise hatayein.`);
+      return false;
+    }
+    setBlockedAlert("");
+    return true;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || !phone.trim() || !address.trim()) return;
-    setSubmitting(true);
 
+    const fullPayloadText = `${name} ${category} ${address} ${menuText}`;
+    if (!validateCleanInput(fullPayloadText)) return;
+
+    if (!acceptedTerms) {
+      setBlockedAlert("Kripya pehle CraveCarts ke Terms & Conditions ko accept karein.");
+      return;
+    }
+
+    setSubmitting(true);
     const shopId = "SHOP-" + Math.floor(1000 + Math.random() * 9000);
+    const cleanPhone = phone.replace(/[^0-9]/g, "");
+
     const items = menuText
       .split("\n")
       .map((line) => line.trim())
@@ -49,7 +72,7 @@ export default function PartnerWithUsPage() {
           name: name.trim(),
           category,
           address: address.trim(),
-          phone: phone.trim(),
+          phone: cleanPhone,
           image: shopImage.trim() || getAutoItemImage(name, category),
           items,
         }),
@@ -60,19 +83,23 @@ export default function PartnerWithUsPage() {
     setSubmitting(false);
 
     const origin = typeof window !== "undefined" ? window.location.origin : "https://cravecarts.vercel.app";
-    const approveLink = `${origin}/admin-control?shopId=${shopId}&action=APPROVED&name=${encodeURIComponent(name.trim())}`;
-    const denyLink = `${origin}/admin-control?shopId=${shopId}&action=DENIED&name=${encodeURIComponent(name.trim())}`;
+    const baseQuery = `shopId=${shopId}&name=${encodeURIComponent(name.trim())}&phone=${encodeURIComponent(cleanPhone)}`;
+    const approveLink = `${origin}/admin-control?${baseQuery}&action=APPROVED`;
+    const denyLink = `${origin}/admin-control?${baseQuery}&action=DENIED`;
+    const blacklistLink = `${origin}/admin-control?${baseQuery}&action=BLACKLISTED`;
 
     const waMsg = encodeURIComponent(
-      `*New Shop Verification Request - CraveCarts*\n` +
+      `*New Shop Verification - CraveCarts*\n` +
       `*Shop ID:* ${shopId}\n` +
       `*Shop Name:* ${name.trim()}\n` +
       `*Category:* ${category}\n` +
       `*Address:* ${address.trim()}\n` +
-      `*Owner WhatsApp:* ${phone.trim()}\n` +
+      `*Shop WhatsApp:* ${cleanPhone}\n` +
+      `*T&C Accepted:* YES (Zero Liability & No Tobacco/Illegal Items)\n` +
       `*Items:* ${items.map((i) => `${i.name} (Rs.${i.price})`).join(", ")}\n\n` +
-      `*ACCEPT (Approve Shop):*\n${approveLink}\n\n` +
-      `*DENIED (Reject Shop):*\n${denyLink}`
+      `*1. ACCEPT (Approve & Notify Shop):*\n${approveLink}\n\n` +
+      `*2. DENIED (Reject & Notify Shop):*\n${denyLink}\n\n` +
+      `*3. BLACKLIST (Policy Violation):*\n${blacklistLink}`
     );
     window.open(`https://wa.me/${ADMIN_WA}?text=${waMsg}`, "_blank");
   }
@@ -83,20 +110,26 @@ export default function PartnerWithUsPage() {
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-white">Apni Dukan CraveCarts Par Jodein</h1>
           <p className="text-sm text-slate-400 mt-1">
-            Japla / Hussainabad ke dukaandar khud apni shop aur menu register kar sakte hain. Admin verification ke baad shop live ho jayegi.
+            Japla / Hussainabad ke dukaandar khud apni shop aur menu register kar sakte hain. Admin verification ke baad aapko WhatsApp par confirmation milega.
           </p>
         </div>
+
+        {blockedAlert && (
+          <div className="mb-4 bg-rose-950/70 border border-rose-500 text-rose-200 px-4 py-3 rounded-xl text-xs font-semibold">
+            {blockedAlert}
+          </div>
+        )}
 
         {submittedId ? (
           <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl p-6 space-y-4">
             <h2 className="text-xl font-bold text-emerald-400">Verification Request Sent ({submittedId})</h2>
             <p className="text-sm text-slate-300">
-              Aapki dukan ki details save ho gayi hain aur Admin ke WhatsApp par Accept / Denied verification link bhej diya gaya hai.
+              Aapki dukan ki details Admin ke paas bhej di gayi hain. Jaise hi Admin Accept karenge, aapke WhatsApp number ({phone}) par confirmation notification aa jayega.
             </p>
             <div className="flex gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setSubmittedId("")}
+                onClick={() => { setSubmittedId(""); setAcceptedTerms(false); }}
                 className="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl"
               >
                 Register Another Shop
@@ -113,7 +146,7 @@ export default function PartnerWithUsPage() {
               <input
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setName(e.target.value); validateCleanInput(e.target.value); }}
                 placeholder="Jaise: Hotel Aakashdeep"
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
               />
@@ -130,7 +163,7 @@ export default function PartnerWithUsPage() {
                   <option>Hotels & Food</option>
                   <option>Sweets</option>
                   <option>Kirana & Ration</option>
-                  <option>Paan & Cold Drinks</option>
+                  <option>Cold Drinks & Snacks</option>
                   <option>Medical</option>
                   <option>Other</option>
                 </select>
@@ -141,7 +174,7 @@ export default function PartnerWithUsPage() {
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="10-digit mobile number"
+                  placeholder="10-digit WhatsApp number"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
@@ -152,14 +185,14 @@ export default function PartnerWithUsPage() {
               <input
                 required
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={(e) => { setAddress(e.target.value); validateCleanInput(e.target.value); }}
                 placeholder="Jaise: JP Chowk, Station Road, Japla"
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Shop Photo Link (Optional - khali chhodne par auto photo lagegi)</label>
+              <label className="block text-xs text-slate-400 mb-1">Shop Photo Link (Optional)</label>
               <input
                 value={shopImage}
                 onChange={(e) => setShopImage(e.target.value)}
@@ -169,29 +202,50 @@ export default function PartnerWithUsPage() {
             </div>
 
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Menu Items & Price (Har line me: Item Name - Price) *</label>
+              <label className="block text-xs text-slate-400 mb-1">Menu Items &amp; Price (Har line me: Item Name - Price) *</label>
               <textarea
                 required
                 rows={4}
                 value={menuText}
-                onChange={(e) => setMenuText(e.target.value)}
+                onChange={(e) => { setMenuText(e.target.value); validateCleanInput(e.target.value); }}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
               />
-              <p className="text-[11px] text-slate-500 mt-1">Har dish/item ki photo uske naam ke hisaab se code apne-aap laga dega.</p>
+              <p className="text-[11px] text-rose-400/90 mt-1">
+                Note: Cigarette, bidi, tobacco, gutkha, alcohol, ya illegal saman dalne par form automatically block ho jayega.
+              </p>
+            </div>
+
+            <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5">
+              <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-300 leading-relaxed">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => { setAcceptedTerms(e.target.checked); if (e.target.checked) setBlockedAlert(""); }}
+                  className="mt-1 accent-emerald-500 w-4 h-4"
+                />
+                <span>
+                  Main CraveCarts ke{" "}
+                  <Link href="/terms" target="_blank" className="text-cyan-400 underline font-semibold">
+                    Terms &amp; Conditions
+                  </Link>{" "}
+                  se sehmat hoon. Main apni dukan par <strong>cigarette, tobacco, gutkha, alcohol, ya koi illegal padarth</strong> nahi bechunga aur na hi Delivery Boy se deliver karwaunga. Yadi main ya delivery boy koi bhi illegal padarth deliver karte hain, to CraveCarts humein <strong>permanently BLACKLIST</strong> karega aur <strong>CraveCarts ya team iski koi zimmedari nahi legi — jo bhi legal action hoga wo seedhe shopkeeper aur/ya delivery boy par hoga</strong>.
+                </span>
+              </label>
             </div>
 
             <button
               type="submit"
-              disabled={submitting}
-              className="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-xl text-sm transition"
+              disabled={submitting || Boolean(blockedAlert)}
+              className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-slate-950 font-bold py-3 rounded-xl text-sm transition"
             >
-              {submitting ? "Sending..." : "Submit & Send WhatsApp Verification"}
+              {submitting ? "Sending..." : "Accept Terms & Send Verification"}
             </button>
           </form>
         )}
 
-        <div className="mt-6 text-center">
-          <Link href="/" className="text-sm text-slate-400 hover:text-white">Back to Home</Link>
+        <div className="mt-6 flex justify-center gap-6 text-sm">
+          <Link href="/terms" className="text-cyan-400 hover:underline">Read Full Terms &amp; Conditions</Link>
+          <Link href="/" className="text-slate-400 hover:text-white">Back to Home</Link>
         </div>
       </div>
     </div>
