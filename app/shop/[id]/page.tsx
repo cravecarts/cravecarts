@@ -85,7 +85,7 @@ function ShopContent() {
       }
       return [...prev, { id: item.id, shop_id: shop.id, shop_name: shop.name, name: item.name, price: item.price, quantity: 1 }];
     });
-    toast.success(`${item.name} added to cart`);
+    toast.dismiss(); toast.success(`${item.name} added to cart`, { duration: 1000 });
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

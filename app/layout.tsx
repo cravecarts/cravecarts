@@ -37,7 +37,7 @@ export default function RootLayout({
       <body className={`${inter.className} min-h-screen flex flex-col`}>
         <RouteThemeSync />
         <ThreeLineMenuDrawer />
-        <Toaster position="bottom-center" />
+        <Toaster position="top-center" toastOptions={{ duration: 1200, style: { fontSize: "13px", padding: "8px 14px" } }} />
         <Header />
         <main className="flex-grow">
           {children}
