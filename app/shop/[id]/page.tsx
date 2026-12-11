@@ -112,7 +112,23 @@ function ShopContent() {
     const itemsList = shop.order_mode === "Menu" ? cart.map((i: any) => "� " + i.name + " x" + i.quantity + " = Rs." + (i.price * i.quantity)).join("\n") : ("List Note: " + (listNote || "Photo List Attached"));
     const waMsg = "*New CraveCarts Order (" + orderId + ")*\n*Shop:* " + shop.name + "\n*Mode:* " + fulfillment + "\n*Payment:* " + paymentMethod + (utr ? " (UTR: " + utr + ")" : "") + "\n\n*Items:*\n" + itemsList + "\n\n*Total:* Rs." + grandTotal + "\n*Customer Phone:* " + customerPhone + (fulfillment === "Delivery" ? "\n*Address:* " + address + ", " + landmark + " (" + pinCode + ")" : "");
     const shopPhone = (shop.phone || "").replace(/\D/g, "").slice(-10);
-    if (shopPhone.length === 10) { window.location.href = `/track/${orderId}`; }
+    if (shopPhone.length === 10) {
+
+    const rawShopPhone = ((shop as any).phone || (shop as any).whatsapp || "917209000000").replace(/[^0-9]/g, "");
+    const formattedPhone = rawShopPhone.length === 10 ? "91" + rawShopPhone : rawShopPhone;
+    const trackUrl = window.location.origin + "/track/" + orderId;
+    const waText = encodeURIComponent(
+      "*New CraveCarts Order (" + orderId + ")*\n" +
+      "*Shop:* " + shop.name + "\n" +
+      "*Items:* " + itemsSummary + "\n" +
+      "*Total:* Rs. " + (grandTotal) + " (" + (paymentMethod) + ")\n" +
+      "*Customer:* " + customerName + " (" + customerPhone + ")\n" +
+      "*Address:* " + (fulfillment) + "\n\n" +
+      "Confirm & Track: " + trackUrl
+    );
+    window.open("https://wa.me/" + formattedPhone + "?text=" + waText, "_blank");
+
+    window.location.href = `/track/${orderId}`; }
     router.push(`/track/${orderId}`);
   };
 
