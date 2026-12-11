@@ -243,12 +243,7 @@ function TrackOrderContent() {
               </a>
             </div>
             <div className="w-full h-64 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
-              <iframe
-                title="Live Delivery Map"
-                src={mapUrl}
-                className="w-full h-full border-0"
-                loading="lazy"
-              />
+              <SatelliteMapEmbed lat={24.5318} lng={84.0044} zoom={17} heightClass="h-56" />
             </div>
           </div>
         )}
