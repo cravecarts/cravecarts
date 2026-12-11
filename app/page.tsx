@@ -39,6 +39,18 @@ function getDemoShopPhoto(shop: any): string {
   return "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80&auto=format&fit=crop";
 }
 
+
+function isRealAddedShop(shop: any): boolean {
+  const id = String(shop?.id || "");
+  return (
+    shop?.isDemo === false ||
+    id.startsWith("custom-") ||
+    id.startsWith("partner-") ||
+    id.startsWith("real-") ||
+    Boolean(shop?.photo && String(shop.photo).startsWith("data:image"))
+  );
+}
+
 export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState('All');
 
@@ -81,7 +93,7 @@ export default function Home() {
                   <div className="relative -mx-4 -mt-4 mb-3 h-40 sm:h-44 overflow-hidden rounded-t-2xl bg-slate-800">
                     <img
                       src={getDemoShopPhoto(shop)}
-                      alt={shop.name}
+                      alt={String(shop.name || '')}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                       loading="lazy"
                     />
@@ -94,7 +106,16 @@ export default function Home() {
                       <span>4.3</span>
                     </span>
                   </div>
-                  {shop.name}</h3>
+                  {isRealAddedShop(shop) ? (
+                    shop.name
+                  ) : (
+                    <span className="inline-flex flex-wrap items-center gap-1.5">
+                      <span className="rounded bg-amber-500/20 border border-amber-400/50 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                        Demo
+                      </span>
+                      <span>{shop.name}</span>
+                    </span>
+                  )}</h3>
               <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${shop.is_open ? 'bg-emerald-900/50 text-emerald-400' : 'bg-red-900/50 text-red-400'}`}>
                 {shop.is_open ? 'OPEN' : 'CLOSED'}
               </span>
