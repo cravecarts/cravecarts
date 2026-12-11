@@ -39,7 +39,7 @@ export const INITIAL_SHOPS: Shop[] = [
     landmark: 'Purani Bazaar',
     phone: '9876543212',
     pin_code: '822116',
-    is_open: true,
+    is_open: false,
     order_mode: 'KiranaList',
     completed_orders_count: 5,
     free_trial_limit: 15,
