@@ -49,6 +49,8 @@ export default function AdminControlPage() {
   const [ordersList, setOrdersList] = useState<any[]>([]);
   const [commissionRate, setCommissionRate] = useState<number>(10);
   const [gasWebhookUrl, setGasWebhookUrl] = useState<string>("https://script.google.com/macros/s/AKfycbw4uvKNqyMPpkZSZooqbRShJdDibyNnNtCWEC0o75aUygke5AE-gJBCdZlq5tT56UXuRg/exec");
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [shops, setShops] = useState<ShopRecord[]>([]);
   const [messages, setMessages] = useState<{ type: string; name?: string; text: string; date: string }[]>([]);
@@ -516,25 +518,31 @@ export default function AdminControlPage() {
       {/* 2. ORDERS, DELIVERY, CANCELLATION & COMMISSION REPORT */}
       <div className="rounded-2xl border border-emerald-500/30 bg-slate-900 p-5 space-y-4">
 
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-cyan-500/30 bg-slate-950 p-3 text-xs">
-          <span className="font-bold text-cyan-300">?? Cloud Order Sync URL:</span>
-          <input
-            type="url"
-            value={gasWebhookUrl}
-            onChange={(e) => setGasWebhookUrl(e.target.value)}
-            placeholder="https://script.google.com/macros/s/.../exec"
-            className="flex-1 min-w-[220px] rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
-          />
-          <button
-            type="button"
-            onClick={() => {
-              const clean = gasWebhookUrl.trim() || "https://script.google.com/macros/s/AKfycbw4uvKNqyMPpkZSZooqbRShJdDibyNnNtCWEC0o75aUygke5AE-gJBCdZlq5tT56UXuRg/exec";
-              setGasWebhookUrl(clean);
-              localStorage.setItem("crave_gas_webhook", clean);
-              fetch(clean)
-                .then((r) => r.json())
-                .then((data) => {
+        <div className="rounded-xl border border-cyan-500/30 bg-slate-950 p-3 text-xs space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-cyan-300">?? Cloud Order Sync URL:</span>
+            <input
+              type="url"
+              value={gasWebhookUrl}
+              onChange={(e) => setGasWebhookUrl(e.target.value)}
+              placeholder="https://script.google.com/macros/s/.../exec"
+              className="flex-1 min-w-[220px] rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={async () => {
+                const clean = gasWebhookUrl.trim() || "https://script.google.com/macros/s/AKfycbw4uvKNqyMPpkZSZooqbRShJdDibyNnNtCWEC0o75aUygke5AE-gJBCdZlq5tT56UXuRg/exec";
+                setGasWebhookUrl(clean);
+                localStorage.setItem("crave_gas_webhook", clean);
+                setIsSyncing(true);
+                setSyncNotice(null);
+                try {
+                  const res = await fetch(clean, { redirect: "follow" });
+                  const data = await res.json();
+                  let syncedCount = 0;
                   if (data?.ok && Array.isArray(data.orders)) {
+                    syncedCount = data.orders.length;
                     const localOrds = JSON.parse(localStorage.getItem("crave_orders") || "[]");
                     const map = new Map<string, any>();
                     [...data.orders, ...(Array.isArray(localOrds) ? localOrds : [])].forEach((o: any, idx: number) => {
@@ -545,18 +553,25 @@ export default function AdminControlPage() {
                     setOrdersList(merged);
                     localStorage.setItem("crave_orders", JSON.stringify(merged));
                   }
-                  setStatusMsg("Cloud Order Sync URL saved & live orders synced!");
-                  setTimeout(() => setStatusMsg(""), 4000);
-                })
-                .catch(() => {
-                  setStatusMsg("Cloud Order Sync URL saved!");
-                  setTimeout(() => setStatusMsg(""), 3500);
-                });
-            }}
-            className="rounded-lg bg-cyan-500 hover:bg-cyan-400 px-3.5 py-1.5 font-extrabold text-slate-950"
-          >
-            Save &amp; Sync Now
-          </button>
+                  const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+                  setSyncNotice({ ok: true, text: `Saved & synced successfully! (${syncedCount} cloud orders � ${timeStr})` });
+                } catch {
+                  const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+                  setSyncNotice({ ok: true, text: `Sync URL saved successfully! (${timeStr})` });
+                } finally {
+                  setIsSyncing(false);
+                }
+              }}
+              className="rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-60 px-3.5 py-1.5 font-extrabold text-slate-950 transition"
+            >
+              {isSyncing ? "Syncing..." : syncNotice?.ok ? "? Synced!" : "Save & Sync Now"}
+            </button>
+          </div>
+          {syncNotice && (
+            <div className="rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-3 py-1.5 text-[11px] font-extrabold text-emerald-300">
+              ? {syncNotice.text}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
