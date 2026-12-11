@@ -1,0 +1,48 @@
+import { getAutoItemImage } from "./itemImages";
+
+export const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyZqAMTcRVJOsizs61aFhKCGKE5T96o7zuLhLj3d4saVbm5hySRkXd4dNaPnZg5VsGXkw/exec";
+
+export interface LiveShopItem {
+  id: string;
+  name: string;
+  price: number;
+  image?: string;
+}
+
+export interface LiveShop {
+  id: string;
+  name: string;
+  category: string;
+  address: string;
+  phone: string;
+  image?: string;
+  isOpen?: boolean;
+  items: LiveShopItem[];
+}
+
+export async function fetchSheetApprovedShops(): Promise<LiveShop[]> {
+  try {
+    const res = await fetch(`${SCRIPT_URL}?action=getApprovedShops&t=${Date.now()}`, { cache: "no-store" });
+    const data = await res.json();
+    const list = Array.isArray(data?.shops) ? data.shops : [];
+    return list.map((s: any) => ({
+      id: String(s.id || ""),
+      name: String(s.name || "Partner Shop"),
+      category: String(s.category || "Hotels & Food"),
+      address: String(s.address || "Japla, Hussainabad"),
+      phone: String(s.phone || ""),
+      image: s.image || getAutoItemImage(String(s.name || ""), String(s.category || "")),
+      isOpen: String(s.status || "APPROVED").toUpperCase() === "APPROVED",
+      items: Array.isArray(s.items)
+        ? s.items.map((it: any, idx: number) => ({
+            id: String(it.id || `${s.id}-item-${idx + 1}`),
+            name: String(it.name || "Special Item"),
+            price: Number(it.price) || 0,
+            image: it.image || getAutoItemImage(String(it.name || ""), String(s.category || "")),
+          }))
+        : [],
+    }));
+  } catch {
+    return [];
+  }
+}

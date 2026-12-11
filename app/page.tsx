@@ -1,4 +1,5 @@
-'use client';
+"use client";
+import { fetchSheetApprovedShops } from "@/lib/liveShops";
 
 import { useState } from 'react';
 import { INITIAL_SHOPS } from '@/lib/mockStore';

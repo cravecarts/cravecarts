@@ -1,4 +1,5 @@
 "use client";
+import { fetchSheetApprovedShops } from "@/lib/liveShops";
 import { useState, Suspense } from "react";
 import { INITIAL_SHOPS, INITIAL_MENU_ITEMS, INITIAL_ADMIN_SETTINGS } from "@/lib/mockStore";
 import { CartItem } from "@/types";
