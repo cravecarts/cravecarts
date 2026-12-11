@@ -1,5 +1,6 @@
 "use client";
-import React, { useState } from "react";
+import { ShoppingBag } from "lucide-react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import InstallAppButton from "./InstallAppButton";
 
@@ -10,6 +11,37 @@ interface HeaderProps {
 
 export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [headerCartCount, setHeaderCartCount] = useState(0);
+  const [headerCartHref, setHeaderCartHref] = useState("/my-orders");
+
+  useEffect(() => {
+    const syncCart = () => {
+      try {
+        let total = 0;
+        let lastShopHref = "/my-orders";
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || "";
+          if (k.toLowerCase().includes("cart")) {
+            const raw = JSON.parse(localStorage.getItem(k) || "null");
+            if (Array.isArray(raw) && raw.length > 0) {
+              total += raw.reduce((s: number, it: any) => s + Number(it?.qty || it?.quantity || 1), 0);
+              const shopId = raw[0]?.shop_id || k.replace(/[^a-zA-Z0-9_-]/g, "");
+              if (shopId && shopId !== "cart") lastShopHref = `/shop/${shopId}`;
+            }
+          }
+        }
+        setHeaderCartCount(total);
+        setHeaderCartHref(lastShopHref);
+      } catch {}
+    };
+    syncCart();
+    window.addEventListener("storage", syncCart);
+    const t = setInterval(syncCart, 2000);
+    return () => {
+      window.removeEventListener("storage", syncCart);
+      clearInterval(t);
+    };
+  }, []);
 
   return (
     <header className="sticky top-0 z-40 bg-[#0B132B]/95 backdrop-blur border-b border-slate-800/80 text-white">

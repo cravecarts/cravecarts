@@ -112,25 +112,7 @@ export default function Home() {
       <SmartInstallBanner />
 
       {/* Category Pills */}
-      <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar mb-8">
-        {CATEGORIES.map(cat => (
-          <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
-            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-              selectedCategory === cat
-                ? 'bg-cyan-600 text-white'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {/* Shops Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div className="col-span-full mb-3">
+      <div className="mb-4 px-1">
         <div className="relative mx-auto max-w-2xl">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
             🔍
@@ -153,6 +135,25 @@ export default function Home() {
           )}
         </div>
       </div>
+
+      <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar mb-8">
+        {CATEGORIES.map(cat => (
+          <button
+            key={cat}
+            onClick={() => setSelectedCategory(cat)}
+            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+              selectedCategory === cat
+                ? 'bg-cyan-600 text-white'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      {/* Shops Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
       {nightClosed && (
         <div className="col-span-full mb-2 rounded-2xl border border-amber-500/40 bg-slate-900/90 px-4 py-3 text-center text-sm font-semibold text-amber-300 shadow-md">
