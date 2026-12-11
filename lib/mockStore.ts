@@ -24,7 +24,7 @@ export const INITIAL_SHOPS: Shop[] = [
     landmark: 'Main Road Japla',
     phone: '9876543211',
     pin_code: '822116',
-    is_open: true,
+    is_open: false,
     order_mode: 'Menu',
     completed_orders_count: 18,
     free_trial_limit: 15,
