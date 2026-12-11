@@ -35,9 +35,7 @@ export default function ThreeLineMenuDrawer() {
 
   useEffect(() => {
     try {
-      if (sessionStorage.getItem("crave_admin_auth") === "true") {
-        setIsAdminUnlocked(true);
-      }
+      
       if (localStorage.getItem("crave_large_text") === "true") {
         setLargeText(true);
         document.documentElement.style.fontSize = "17px";
@@ -71,7 +69,7 @@ export default function ThreeLineMenuDrawer() {
 
     if (email.trim().toLowerCase() === ADMIN_EMAIL && password === savedPass) {
       try {
-        sessionStorage.setItem("crave_admin_auth", "true");
+        
       } catch {}
       setIsAdminUnlocked(true);
       setSheet(null);
@@ -83,10 +81,7 @@ export default function ThreeLineMenuDrawer() {
   }
 
   function handleAdminClick() {
-    if (isAdminUnlocked) {
-      setOpen(false);
-      router.push("/admin-control");
-    } else {
+    if (false) { setOpen(false); } else {
       setEmail("");
       setPassword("");
       openSubSheet("admin-login");
@@ -589,4 +584,5 @@ export default function ThreeLineMenuDrawer() {
     </>
   );
 }
+
 

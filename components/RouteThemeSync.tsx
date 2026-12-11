@@ -131,6 +131,10 @@ export default function RouteThemeSync() {
       }
     }
 
+        // Clear stale PWA caches so latest Admin & Storefront pages always load
+    if ("caches" in window) {
+      caches.keys().then((names) => names.forEach((n) => caches.delete(n))).catch(() => {});
+    }
     syncAll();
     const interval = setInterval(syncAll, 300);
     window.addEventListener("popstate", syncAll);
@@ -142,3 +146,4 @@ export default function RouteThemeSync() {
 
   return null;
 }
+

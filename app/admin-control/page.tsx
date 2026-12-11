@@ -175,7 +175,7 @@ function AdminAuthWrapper({ children }: { children: React.ReactNode }) {
           e.preventDefault();
           const expectedPass = localStorage.getItem("crave_admin_password") || "CraveAdmin@2026";
           if (email.trim().toLowerCase() === "support.cravecarts@gmail.com" && pass === expectedPass) {
-            sessionStorage.setItem("crave_admin_auth", "true");
+            
             setAuthorized(true);
           } else {
             setErr("Access Denied: Invalid Admin Email or Password.");
@@ -218,5 +218,6 @@ function RawAdminPage() {
   );
 }
 export default function ProtectedAdminPage() { return <AdminAuthWrapper><RawAdminPage /></AdminAuthWrapper>; }
+
 
 
