@@ -1,4 +1,5 @@
 import GlobalCartDrawer from "@/components/GlobalCartDrawer";
+import FloatingMenuButton from "@/components/FloatingMenuButton";
 import ThreeLineMenuDrawer from "@/components/ThreeLineMenuDrawer";
 import RouteThemeSync from "@/components/RouteThemeSync";
 import type { Metadata, Viewport } from "next";
@@ -66,6 +67,7 @@ export default function RootLayout({
           }}
         />
         <script id="crave-sw-cleanup" dangerouslySetInnerHTML={{ __html: "if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(r=>r.forEach(reg=>reg.update()));}" }} />
+              <FloatingMenuButton />
       </body>
     </html>
   );
