@@ -99,6 +99,18 @@ function ShopContent() {
   const handleCheckout = (e: React.FormEvent) => {
     e.preventDefault();
 
+    const istHour = Number(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Kolkata",
+        hour: "numeric",
+        hour12: false,
+      }).format(new Date())
+    );
+    if (istHour >= 23 || istHour < 7) {
+      toast.error("Delivery is closed after 11:00 PM. Orders resume at 7:00 AM.");
+      return;
+    }
+
     if (!validatePinCode(pinCode)) {
       toast.error('Orders strictly limited to Pin Code 822116 (Japla/Hussainabad)!');
       return;

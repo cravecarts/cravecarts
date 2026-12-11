@@ -4,7 +4,7 @@ import FoodDiscoveryBar from "@/components/FoodDiscoveryBar";
 import SmartInstallBanner from "@/components/SmartInstallBanner";
 import { fetchSheetApprovedShops } from "@/lib/liveShops";
 
-import { useState } from 'react';
+import { useState, useEffect  } from 'react';
 import { INITIAL_SHOPS } from '@/lib/mockStore';
 import { Shop } from '@/types';
 import Link from 'next/link';
@@ -52,6 +52,23 @@ function isRealAddedShop(shop: any): boolean {
 }
 
 export default function Home() {
+  const [nightClosed, setNightClosed] = useState(false);
+
+  useEffect(() => {
+    const checkNight = () => {
+      const istHour = Number(
+        new Intl.DateTimeFormat("en-US", {
+          timeZone: "Asia/Kolkata",
+          hour: "numeric",
+          hour12: false,
+        }).format(new Date())
+      );
+      setNightClosed(istHour >= 23 || istHour < 7);
+    };
+    checkNight();
+    const timer = setInterval(checkNight, 60000);
+    return () => clearInterval(timer);
+  }, []);
   const [selectedCategory, setSelectedCategory] = useState('All');
 
   const filteredShops = selectedCategory === 'All'
@@ -86,8 +103,13 @@ export default function Home() {
 
       {/* Shops Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredShops.map((shop) => (
-          <Link href={`/shop/${shop.id}`} key={shop.id} className="card p-5 group ${!shop.is_open ? 'grayscale opacity-75' : ''}" style={!shop.is_open ? { filter: "grayscale(100%)", opacity: 0.78 } : undefined}>
+        {nightClosed && (
+        <div className="col-span-full mb-2 rounded-2xl border border-amber-500/40 bg-slate-900/90 px-4 py-3 text-center text-sm font-semibold text-amber-300 shadow-md">
+          Delivery is closed after 11:00 PM. Orders resume at 7:00 AM.
+        </div>
+      )}
+      {filteredShops.map((shop) => (
+          <Link href={`/shop/${shop.id}`} key={shop.id} className="card p-5 group ${((nightClosed && isRealAddedShop(shop)) || !shop.is_open) ? 'grayscale opacity-75' : ''}" style={((nightClosed && isRealAddedShop(shop)) || !shop.is_open) ? { filter: "grayscale(100%)", opacity: 0.78 } : undefined}>
             <div className="flex justify-between items-start mb-3">
               <h3 className="text-lg font-bold group-hover:text-cyan-400 transition-colors">{/* Zomato-style Demo/Original Shop Photo Banner */}
                   <div className="relative -mx-4 -mt-4 mb-3 h-40 sm:h-44 overflow-hidden rounded-t-2xl bg-slate-800">
@@ -96,9 +118,9 @@ export default function Home() {
                       alt={String(shop.name || '')}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105 z-0"
                       loading="lazy"
-                     style={!shop.is_open ? { filter: "grayscale(100%) contrast(0.92)" } : undefined} />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent ${!shop.is_open ? 'grayscale contrast-90' : ''}" />
-          {!shop.is_open && (
+                     style={((nightClosed && isRealAddedShop(shop)) || !shop.is_open) ? { filter: "grayscale(100%) contrast(0.92)" } : undefined} />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent ${((nightClosed && isRealAddedShop(shop)) || !shop.is_open) ? 'grayscale contrast-90' : ''}" />
+          {((nightClosed && isRealAddedShop(shop)) || !shop.is_open) && (
             <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/45">
               <span className="rounded-full bg-slate-950/90 border-2 border-slate-400 px-5 py-2 text-base sm:text-lg font-extrabold uppercase tracking-widest text-white shadow-xl">
                 Closed
