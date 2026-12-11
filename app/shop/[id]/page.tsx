@@ -1,4 +1,5 @@
 "use client";
+import ShopReviews from "@/components/ShopReviews";
 import GpsLocationPin from "@/components/GpsLocationPin";
 import { fetchSheetApprovedShops } from "@/lib/liveShops";
 import { useState, Suspense } from "react";
@@ -358,6 +359,8 @@ const itemsSummary = shop.order_mode === "Menu"
           Confirm Order (₹{grandTotal})
         </button>
       </form>
+    
+      <ShopReviews shopId={String(shop.id)} shopName={shop.name} />
     </div>
   );
 }
