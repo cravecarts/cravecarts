@@ -1,11 +1,12 @@
 {
-  "name": "CraveCarts Japla",
+  "name": "CraveCarts - Japla Food & Grocery Delivery",
   "short_name": "CraveCarts",
-  "description": "Hyperlocal Delivery & Store-Pickup App for Japla / Hussainabad (822116)",
+  "description": "Fast food, sweets & grocery delivery in Japla / Hussainabad (822116). Managed by G-raphy and team.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0891b2",
+  "background_color": "#0B132B",
+  "theme_color": "#0B132B",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "/logo.png",

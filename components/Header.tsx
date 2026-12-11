@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import Link from "next/link";
+import InstallAppButton from "./InstallAppButton";
 
 interface HeaderProps {
   cartCount?: number;
@@ -27,7 +28,7 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+        <nav className="hidden md:flex items-center gap-5 text-sm font-medium">
           <Link href="/" className="text-slate-200 hover:text-cyan-400 transition">
             Home
           </Link>
@@ -46,13 +47,18 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
           >
             Shop Login
           </Link>
+          <InstallAppButton />
         </nav>
 
-        {/* Right Side: Mobile My Order + Cart + Hamburger */}
-        <div className="flex items-center gap-2.5">
+        {/* Right Side: Mobile Install + My Order + Cart + Hamburger */}
+        <div className="flex items-center gap-2">
+          <div className="md:hidden">
+            <InstallAppButton className="inline-flex items-center gap-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[11px] px-2 py-1.5 rounded-lg" />
+          </div>
+
           <Link
             href="/my-orders"
-            className="md:hidden text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1.5 rounded-lg"
+            className="md:hidden text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-1.5 rounded-lg"
           >
             My Order
           </Link>
@@ -129,6 +135,9 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
           >
             Shopkeeper Login
           </Link>
+          <div className="pt-1">
+            <InstallAppButton className="w-full justify-center inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm" />
+          </div>
         </div>
       )}
     </header>
