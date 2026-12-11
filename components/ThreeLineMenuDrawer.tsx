@@ -74,7 +74,7 @@ export default function ThreeLineMenuDrawer() {
       setIsAdminUnlocked(true);
       setSheet(null);
       setOpen(false);
-      router.push("/admin-control");
+      window.location.href = "/admin-control";
     } else {
       setAuthError("Galat Email ya Password! Sirf authorized admin hi login kar sakta hai.");
     }
