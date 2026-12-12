@@ -154,7 +154,7 @@ export default function BillSummaryCard({
         </div>
 
         <div className="grid grid-cols-4 gap-2">
-          {[15, 20, 30].map((amt) => (
+          {[5, 10, 15, 20].map((amt) => (
             <button
               key={amt}
               type="button"

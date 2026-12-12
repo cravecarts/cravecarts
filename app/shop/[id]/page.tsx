@@ -147,12 +147,13 @@ function ShopContent() {
   const [listPhoto, setListPhoto] = useState<string | null>(null);
   const [listNote, setListNote] = useState('');
 
+const [tipAmount, setTipAmount] = useState(0);
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const isFirstFiveOrders = pastOrdersCount < 5;
   const isFreeDelivery = isFirstFiveOrders || cartTotal > 199;
   const deliveryFee = fulfillment === 'Delivery' ? (isFreeDelivery ? 0 : 20) : 0;
   const platformFee = cartTotal > 0 ? (isFirstFiveOrders ? 0 : 5) : 0;
-  const grandTotal = cartTotal + deliveryFee + platformFee;
+  const grandTotal = cartTotal + deliveryFee + platformFee + tipAmount;
 
   useEffect(() => {
     const cleanPhone = (customerPhone || "").replace(/\D/g, "").slice(-10);
@@ -557,7 +558,8 @@ const itemsSummary = shop.order_mode === "Menu"
               itemTotal={cartTotal}
               deliveryFee={deliveryFee}
               isFirstFiveOrders={isFirstFiveOrders}
-              platformFee={5}
+              platformFee={platformFee}
+              onTotalChange={(_total, tip) => setTipAmount(tip)}
             />
             {Number(0) > 0 && (
               <div className="flex items-center justify-between rounded-xl bg-emerald-950/60 border border-emerald-700/50 px-3.5 py-2 text-xs font-semibold text-emerald-300">
