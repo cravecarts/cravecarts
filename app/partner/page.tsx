@@ -1,4 +1,3 @@
-import { syncShopToSheet } from "@/lib/liveShops";
 'use client';
 import { CATEGORY_ITEM_SUGGESTIONS } from "@/lib/catalogSuggestions";
 import React from "react";

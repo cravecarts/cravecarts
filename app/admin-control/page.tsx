@@ -1,4 +1,5 @@
 import { syncShopToSheet } from "@/lib/liveShops";
+import { syncShopToSheet } from "@/lib/liveShops";
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -233,6 +234,7 @@ export default function AdminControlPage() {
     const updated = [newShop, ...shops];
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    try { syncShopToSheet(updated[0]); } catch {}
     syncShopToSheet(newShop);
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
     setName("");
@@ -253,6 +255,7 @@ export default function AdminControlPage() {
     );
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    try { syncShopToSheet(updated[0]); } catch {}
     const changed = updated.find((s: any) => s.id === id);
     if (changed) syncShopToSheet(changed);
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
@@ -264,6 +267,7 @@ export default function AdminControlPage() {
     const updated = shops.filter((s) => s.id !== id);
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    try { syncShopToSheet(updated[0]); } catch {}
   }
 
   function updateOrderStatus(idx: number, nextStatus: "Delivered" | "Cancelled" | "Pending") {
@@ -459,7 +463,7 @@ export default function AdminControlPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-500/30 bg-slate-900 p-4">
         <div>
           <h1 className="text-lg font-black text-cyan-400">CraveCarts Admin &amp; Analytics Portal</h1>
-          <p className="text-xs text-slate-400">Managed by G-raphy and team • Japla (822116)</p>
+          <p className="text-xs text-slate-400">Managed by G-raphy and team ï¿½ Japla (822116)</p>
         </div>
         <div className="flex items-center gap-2">
           <Link
@@ -507,7 +511,7 @@ export default function AdminControlPage() {
         <div className="rounded-2xl border border-purple-500/30 bg-slate-900 p-4 space-y-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-purple-400">Overall Progress</p>
           <p className="text-2xl font-black text-white">{progressPercent}%</p>
-          <p className="text-[11px] text-slate-400">{shops.length} real shops • {ordersList.length} orders</p>
+          <p className="text-[11px] text-slate-400">{shops.length} real shops ï¿½ {ordersList.length} orders</p>
         </div>
       </div>
 
@@ -676,12 +680,12 @@ export default function AdminControlPage() {
                 >
                   <div>
                     <p className="font-bold text-white">
-                      {ord?.shopName || "CraveCarts Order"} •{" "}
+                      {ord?.shopName || "CraveCarts Order"} ï¿½{" "}
                       <span className="text-cyan-300">?{amt}</span>{" "}
                       <span className="text-[11px] text-amber-300">(Comm: ?{comm})</span>
                     </p>
                     <p className="text-[11px] text-slate-400">
-                      Customer: {ord?.customerName || ord?.name || "Customer"} • Status:{" "}
+                      Customer: {ord?.customerName || ord?.name || "Customer"} ï¿½ Status:{" "}
                       <strong
                         className={
                           st === "Delivered"
@@ -968,7 +972,7 @@ export default function AdminControlPage() {
                     </span>
                   </p>
                   <p className="text-slate-400">
-                    {s.category} • {s.address}
+                    {s.category} ï¿½ {s.address}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -1034,7 +1038,7 @@ export default function AdminControlPage() {
               <div key={i} className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-white">
-                    {m.name || "Customer"} • <span className="text-cyan-400">{m.type}</span>
+                    {m.name || "Customer"} ï¿½ <span className="text-cyan-400">{m.type}</span>
                   </span>
                   <span className="text-[10px] text-slate-400">{m.date}</span>
                 </div>
