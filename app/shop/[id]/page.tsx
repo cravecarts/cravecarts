@@ -11,6 +11,7 @@ import { MapPin, Upload, ShoppingBag, Truck, Store, ArrowLeft } from "lucide-rea
 import Link from "next/link";
 import { toast } from "react-hot-toast";
 import { useRouter, useParams } from "next/navigation";
+const safeN = (val: any) => { const n = Number(val); return Number.isFinite(n) ? n : 0; };
 export default function ShopPage() { return <Suspense fallback={<div>Loading...</div>}><ShopContent /></Suspense>; }
 function ShopContent() {
   const params = useParams();
@@ -64,7 +65,7 @@ function ShopContent() {
         setItems(it.map((x: any, idx: number) => ({
           id: String(x.id || `${id}-item-${idx + 1}`),
           name: String(x.name || "Special Item"),
-          price: Number(x.price) || 0,
+          price: safeN(x.price),
           in_stock: x.in_stock !== false,
           category: x.category || "",
         })));
@@ -86,7 +87,9 @@ function ShopContent() {
     try {
       const existing = JSON.parse(localStorage.getItem("cravecarts_global_cart") || "[]");
       if (Array.isArray(existing) && cart.length === 0) {
-        const forThisShop = existing.filter((x: any) => String(x.shop_id) === String(shop.id));
+        const forThisShop = existing
+          .filter((x: any) => String(x.shop_id) === String(shop.id))
+          .map((x: any) => ({ ...x, price: safeN(x.price), quantity: Math.max(1, safeN(x.quantity) || 1), qty: Math.max(1, safeN(x.qty) || 1) }));
         if (forThisShop.length > 0) {
           setCart(forThisShop);
         }
@@ -104,8 +107,8 @@ function ShopContent() {
       const currentMapped = cart.map((c: any) => ({
         id: String(c.id),
         name: String(c.name),
-        price: Number(c.price || 0),
-        qty: Number(c.qty || 1),
+        price: safeN(c.price),
+        quantity: Math.max(1, safeN(c.quantity || c.qty || 1)),
         shop_id: String(shop.id),
         shop_name: String(shop.name || "Shop"),
       }));
@@ -148,12 +151,12 @@ function ShopContent() {
   const [listNote, setListNote] = useState('');
 
 const [tipAmount, setTipAmount] = useState(0);
-  const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const cartTotal = cart.reduce((sum, item) => sum + safeN(item.price) * Math.max(1, safeN(item.quantity || (item as { qty?: number }).qty || 1)), 0);
   const isFirstFiveOrders = pastOrdersCount < 5;
   const isFreeDelivery = isFirstFiveOrders || cartTotal > 199;
   const deliveryFee = fulfillment === 'Delivery' ? (isFreeDelivery ? 0 : 20) : 0;
-  const platformFee = cartTotal > 0 ? (isFirstFiveOrders ? 0 : 5) : 0;
-  const grandTotal = cartTotal + deliveryFee + platformFee + tipAmount;
+  const platformFee = safeN(cartTotal) > 0 ? (isFirstFiveOrders ? 0 : 5) : 0;
+  const grandTotal = Math.max(0, safeN(cartTotal) + safeN(deliveryFee) + safeN(platformFee) + safeN(tipAmount));
 
   useEffect(() => {
     const cleanPhone = (customerPhone || "").replace(/\D/g, "").slice(-10);
@@ -190,9 +193,9 @@ const [tipAmount, setTipAmount] = useState(0);
     setCart(prev => {
       const existing = prev.find(i => i.id === item.id);
       if (existing) {
-        return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i);
+        return prev.map(i => i.id === item.id ? { ...i, quantity: Math.max(1, safeN(i.quantity) + 1), price: safeN(i.price || item.price) } : i);
       }
-      return [...prev, { id: item.id, shop_id: shop.id, shop_name: shop.name, name: item.name, price: item.price, quantity: 1 }];
+      return [...prev, { id: String(item.id), shop_id: String(shop.id), shop_name: String(shop.name || "Shop"), name: String(item.name || "Item"), price: safeN(item.price), quantity: 1 }];
     });
     toast.dismiss(); toast.success(`${item.name} added to cart`, { duration: 1000 });
   };

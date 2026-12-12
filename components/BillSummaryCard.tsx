@@ -20,13 +20,16 @@ export default function BillSummaryCard({
   const [customMode, setCustomMode] = useState(false);
   const [customInput, setCustomInput] = useState("");
 
-  const safeItemTotal = Math.max(0, Number(itemTotal) || 0);
+  const safeN = (val: any) => { const n = Number(val); return Number.isFinite(n) ? n : 0; };
+const safeItemTotal = Math.max(0, safeN(itemTotal));
+const safePlatformFee = safeItemTotal > 0 ? safeN(platformFee) : 0;
+const safeDeliveryFee = safeN(deliveryFee);
   const mrpTotal = Math.round(safeItemTotal * 1.2);
   const savedAmount = Math.max(0, mrpTotal - safeItemTotal);
   const isFreeDelivery = isFirstFiveOrders || safeItemTotal > 199;
-  const effectiveDeliveryFee = safeItemTotal > 0 ? (isFreeDelivery ? 0 : deliveryFee) : 0;
+  const effectiveDeliveryFee = safeItemTotal > 0 ? (isFreeDelivery ? 0 : safeDeliveryFee) : 0;
   const remainingForFreeDelivery = Math.max(0, 200 - safeItemTotal);
-  const grandTotal = safeItemTotal + effectiveDeliveryFee + (safeItemTotal > 0 ? platformFee : 0) + tip;
+  const grandTotal = Math.max(0, safeItemTotal + effectiveDeliveryFee + (safeItemTotal > 0 ? safePlatformFee : 0) + safeN(tip));
 
   useEffect(() => {
     try {
