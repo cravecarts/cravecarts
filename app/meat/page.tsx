@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect } from "react";
-import Header from "@/components/Header";
 import ZoomModal from "@/components/ZoomModal";
 
 const MEATS = [
@@ -48,7 +47,6 @@ export default function MeatPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-20">
-      <Header />
       <div className="p-4 max-w-4xl mx-auto">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Meat (मांस)</h1>

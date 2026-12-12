@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import Header from "@/components/Header";
 import ZoomModal from "@/components/ZoomModal";
 
 const ITEMS = [
@@ -35,7 +34,6 @@ function Card({ name, img }: { name: string; img: string }) {
 export default function MedicinePage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-20">
-      <Header />
       <div className="p-4 max-w-4xl mx-auto">
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Medicines & Baby Care (दवाईयाँ)</h1>
