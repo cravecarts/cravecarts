@@ -10,7 +10,7 @@ import { Shop } from '@/types';
 import Link from 'next/link';
 import { Store, Clock, MapPin } from 'lucide-react';
 
-const CATEGORIES = ['All', 'Hotels & Food', 'Sweets', 'Kirana & Ration', 'Snacks & Cold Drinks', 'Medical', 'Other'];
+const CATEGORIES = ['All', 'Hotels & Food', 'Sweets', 'Kirana & Ration', 'Snacks & Cold Drinks', 'Meat', 'Fish', 'Eggs', 'Medical', 'Groceries & Dairy', 'Fruits & Vegetables', 'OTC Medicines & Baby Care', 'Puja Essentials', 'Hardware & Electric Shops'];
 
 
 function getDemoShopPhoto(shop: any): string {
@@ -88,10 +88,14 @@ export default function Home() {
   }, []);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [globalSearch, setGlobalSearch] = useState("");
+  const [pureVegOnly, setPureVegOnly] = useState(false);
 
+  const baseShops = pureVegOnly
+    ? INITIAL_SHOPS.filter((s: any) => !["Meat", "Fish", "Eggs"].includes(s.category))
+    : INITIAL_SHOPS;
   const filteredShops = selectedCategory === 'All'
-    ? INITIAL_SHOPS
-    : INITIAL_SHOPS.filter(s => s.category === selectedCategory).filter((shop: any) => {
+    ? baseShops
+    : baseShops.filter((s: any) => s.category === selectedCategory).filter((shop: any) => {
     const q = globalSearch.trim().toLowerCase();
     if (!q) return true;
     const matchShop =
@@ -110,6 +114,12 @@ export default function Home() {
       </div>
       {/* PWA Install Prompt Banner */}
       <SmartInstallBanner />
+
+      {/* Pure Veg Toggle */}
+      <div className="flex items-center gap-3 mb-4 px-1">
+        <span className="font-semibold text-white">Pure Veg Only</span>
+        <button onClick={() => setPureVegOnly(!pureVegOnly)} className={`w-12 h-6 rounded-full ${pureVegOnly ? 'bg-green-600' : 'bg-slate-500'}`} />
+      </div>
 
       {/* Category Pills */}
       <div className="mb-4 px-1">

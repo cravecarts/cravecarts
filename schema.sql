@@ -16,6 +16,18 @@ create table if not exists shops (
   free_trial_limit integer default 15,
   is_active boolean default true,
   pin text default '1234', -- 4-digit PIN for shopkeeper portal
+  created_at timestamp with time zone default now(),
+  thank_you_message text default 'Thank you for ordering with us! Visit again.'
+);
+
+-- 1b. PROFILES TABLE (unified phone+email)
+create table if not exists profiles (
+  id uuid default uuid_generate_v4() primary key,
+  phone text unique,
+  email text unique,
+  name text,
+  last_cart_updated_at timestamp with time zone,
+  cart_reminder_sent boolean default false,
   created_at timestamp with time zone default now()
 );
 
@@ -168,3 +180,80 @@ create policy "Public admin settings update" on admin_settings for update using 
 create policy "Public rider locations select" on rider_locations for select using (true);
 create policy "Public rider locations upsert" on rider_locations for insert with check (true);
 create policy "Public rider locations update" on rider_locations for update using (true);
+
+-- SAVED_ADDRESSES TABLE
+create table if not exists saved_addresses (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references profiles(id) on delete cascade,
+  label text default 'Home',
+  receiver_name text,
+  receiver_phone text,
+  locality_or_landmark text,
+  full_address text not null,
+  latitude decimal,
+  longitude decimal,
+  is_default boolean default false,
+  created_at timestamp with time zone default now()
+);
+
+-- PUSH_SUBSCRIPTIONS TABLE
+create table if not exists push_subscriptions (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references profiles(id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text,
+  auth text,
+  created_at timestamp with time zone default now()
+);
+
+-- NOTIFICATIONS_LOG TABLE
+create table if not exists notifications_log (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references profiles(id),
+  title text,
+  body text,
+  status text,
+  created_at timestamp with time zone default now()
+);
+
+-- PICKUP_DROPS TABLE
+create table if not exists pickup_drops (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references profiles(id),
+  pickup_address text,
+  pickup_lat decimal,
+  pickup_lng decimal,
+  drop_address text,
+  drop_lat decimal,
+  drop_lng decimal,
+  item_description text,
+  receiver_contact text,
+  fare decimal,
+  status text default 'Pending',
+  created_at timestamp with time zone default now()
+);
+
+-- HOME_SERVICES TABLE
+create table if not exists home_services (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references profiles(id),
+  service_type text check (service_type in ('Plumber','Electrician')),
+  issue text,
+  visiting_fee decimal default 199,
+  preferred_slot text,
+  address_id uuid references saved_addresses(id),
+  status text default 'Pending',
+  approval_token text,
+  created_at timestamp with time zone default now()
+);
+
+-- APPROVAL_TOKENS TABLE
+create table if not exists approval_tokens (
+  id uuid default uuid_generate_v4() primary key,
+  entity_type text,
+  entity_id uuid,
+  token text unique,
+  expires_at timestamp with time zone,
+  used boolean default false,
+  created_at timestamp with time zone default now()
+);

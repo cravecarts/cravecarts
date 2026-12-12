@@ -79,3 +79,30 @@ export interface AdminSettings {
   commission_per_order: number;
   support_email: string;
 }
+
+export interface Profile {
+  id: string;
+  phone?: string;
+  email?: string;
+  name?: string;
+  last_cart_updated_at?: string;
+  cart_reminder_sent?: boolean;
+}
+
+export interface SavedAddress {
+  id: string;
+  user_id: string;
+  label: string;
+  receiver_name?: string;
+  receiver_phone?: string;
+  locality_or_landmark?: string;
+  full_address: string;
+  latitude?: number;
+  longitude?: number;
+  is_default?: boolean;
+  created_at?: string;
+}
+
+export interface ShopExt extends Shop {
+  thank_you_message?: string;
+}

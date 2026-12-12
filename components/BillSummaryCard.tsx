@@ -130,6 +130,12 @@ export default function BillSummaryCard({
         )}
       </div>
 
+      {/* Dual Thank-You Messages */}
+      <div className="rounded-2xl border border-stone-300/80 bg-[#F8F7F4] p-4 shadow-sm space-y-2 text-center">
+        <p className="text-xs font-semibold text-slate-700">🙏 Thank you for ordering with our partner shop! Visit again soon.</p>
+        <p className="text-xs font-bold text-cyan-700">💙 CraveCarts - Japla & Hussainabad (822116). Order again & get ₹199 free delivery!</p>
+      </div>
+
       {/* Gratitude Corner: Tip your delivery partner */}
       <div className="rounded-2xl border border-stone-300/80 bg-[#F8F7F4] p-4 shadow-sm space-y-3">
         <div className="flex items-start justify-between gap-2">
