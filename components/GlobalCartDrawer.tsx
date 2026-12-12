@@ -238,7 +238,7 @@ export default function GlobalCartDrawer() {
       localStorage.setItem("cravecarts_last_order_id", orderId);
     } catch {}
 
-        let shopWaRaw = "";
+            let shopWaRaw = "";
     const targetShopId = String(items[0]?.shop_id || "").trim();
     const targetShopName = String(items[0]?.shop_name || "").trim().toLowerCase();
     try {
@@ -247,10 +247,6 @@ export default function GlobalCartDrawer() {
         ...(Array.isArray(localShops) ? localShops : []),
         ...(Array.isArray(INITIAL_SHOPS) ? INITIAL_SHOPS : []),
       ];
-      try {
-        const sheetShops = await fetchSheetApprovedShops();
-        if (Array.isArray(sheetShops)) allShops.push(...sheetShops);
-      } catch {}
       const matched = allShops.find(
         (s: any) =>
           (targetShopId && String(s.id || "").trim() === targetShopId) ||
@@ -287,7 +283,11 @@ export default function GlobalCartDrawer() {
     const waUrl = `https://wa.me/${targetWa}?text=${encodeURIComponent(fullMsg)}`;
     clearCart();
     setOpen(false);
-    window.location.href = waUrl;
+    try {
+      window.location.assign(waUrl);
+    } catch {
+      window.location.href = waUrl;
+    }
   };
 
   return (
