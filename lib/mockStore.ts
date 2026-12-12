@@ -105,6 +105,36 @@ export const INITIAL_SHOPS: Shop[] = [
     free_trial_limit: 15,
     is_active: true,
     pin: "1234"
+  },
+  {
+    id: "shop-8",
+    name: "Japla Hardware & Electrical",
+    owner_name: "Ramesh Prasad",
+    category: "Hardware & Electric Shops",
+    landmark: "Main Road, Japla",
+    phone: "9876543218",
+    pin_code: "822116",
+    is_open: true,
+    order_mode: "Menu",
+    completed_orders_count: 0,
+    free_trial_limit: 15,
+    is_active: true,
+    pin: "1234"
+  },
+  {
+    id: "shop-9",
+    name: "Hussainabad Electricals",
+    owner_name: "Shyam Kumar",
+    category: "Hardware & Electric Shops",
+    landmark: "Bazaar Road, Hussainabad",
+    phone: "9876543219",
+    pin_code: "822116",
+    is_open: true,
+    order_mode: "Menu",
+    completed_orders_count: 0,
+    free_trial_limit: 15,
+    is_active: true,
+    pin: "1234"
   }
 ];
 
@@ -123,7 +153,14 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   { id: "m-12", shop_id: "shop-7", name: "Dairy milk", price: 20, in_stock: true },
   { id: "m-13", shop_id: "shop-7", name: "Perk", price: 5, in_stock: true },
   { id: "m-14", shop_id: "shop-7", name: "Munch", price: 5, in_stock: true },
-  { id: "m-15", shop_id: "shop-7", name: "Cadbury dairy milk silk", price: 80, in_stock: true }
+  { id: "m-16", shop_id: "shop-8", name: "LED Bulb 9W", price: 0, in_stock: true, category: "Lighting" },
+  { id: "m-17", shop_id: "shop-8", name: "Extension Board 3-Socket", price: 0, in_stock: true, category: "Electrical" },
+  { id: "m-18", shop_id: "shop-8", name: "Switch & Socket (2-Pin)", price: 0, in_stock: true, category: "Electrical" },
+  { id: "m-19", shop_id: "shop-8", name: "PVC Pipe & Fittings", price: 0, in_stock: true, category: "Plumbing" },
+  { id: "m-20", shop_id: "shop-8", name: "Ceiling Fan Capacitor", price: 0, in_stock: true, category: "Electrical" },
+  { id: "m-21", shop_id: "shop-9", name: "Wire Roll 10m", price: 0, in_stock: true, category: "Electrical" },
+  { id: "m-22", shop_id: "shop-9", name: "Drill/Screwdriver Tool Kit", price: 0, in_stock: true, category: "Tools" },
+  { id: "m-23", shop_id: "shop-9", name: "MCB Breaker 16A", price: 0, in_stock: true, category: "Electrical" }
 ];
 
 export const INITIAL_ADMIN_SETTINGS: AdminSettings = {

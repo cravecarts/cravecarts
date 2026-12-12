@@ -33,8 +33,8 @@ function getDemoShopPhoto(shop: any): string {
   if (cat.includes("medical")) {
     return "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800&q=80&auto=format&fit=crop";
   }
-  if (cat.includes("cold") || cat.includes("paan") || name.includes("bhola")) {
-    return "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=800&q=80&auto=format&fit=crop";
+  if (cat.includes("hardware") || cat.includes("electric") || name.includes("hardware") || name.includes("electrical")) {
+    return "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80&auto=format&fit=crop";
   }
   return "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80&auto=format&fit=crop";
 }
@@ -90,8 +90,19 @@ export default function Home() {
   const [globalSearch, setGlobalSearch] = useState("");
   const [pureVegOnly, setPureVegOnly] = useState(false);
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("crave_veg_only");
+      if (saved === "true") setPureVegOnly(true);
+    } catch {}
+    const handler = (e: any) => setPureVegOnly(Boolean(e?.detail));
+    window.addEventListener("crave-veg-filter", handler);
+    return () => window.removeEventListener("crave-veg-filter", handler);
+  }, []);
+
+  const nonVegCategories = ["Meat", "Fish", "Eggs", "Fresh Meat", "Mutton"];
   const baseShops = pureVegOnly
-    ? INITIAL_SHOPS.filter((s: any) => !["Meat", "Fish", "Eggs"].includes(s.category))
+    ? INITIAL_SHOPS.filter((s: any) => !nonVegCategories.includes(s.category))
     : INITIAL_SHOPS;
   const filteredShops = selectedCategory === 'All'
     ? baseShops
@@ -114,12 +125,6 @@ export default function Home() {
       </div>
       {/* PWA Install Prompt Banner */}
       <SmartInstallBanner />
-
-      {/* Pure Veg Toggle */}
-      <div className="flex items-center gap-3 mb-4 px-1">
-        <span className="font-semibold text-white">Pure Veg Only</span>
-        <button onClick={() => setPureVegOnly(!pureVegOnly)} className={`w-12 h-6 rounded-full ${pureVegOnly ? 'bg-green-600' : 'bg-slate-500'}`} />
-      </div>
 
       {/* Category Pills */}
       <div className="mb-4 px-1">
@@ -147,7 +152,11 @@ export default function Home() {
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar mb-8">
-        {CATEGORIES.map(cat => {
+        {CATEGORIES.filter((cat) => {
+          if (!pureVegOnly) return true;
+          const hidden = ["Fresh Meat", "Mutton", "Fish", "Eggs", "Chicken", "Egg Curry"];
+          return !hidden.includes(cat);
+        }).map(cat => {
           let href = null;
           if (cat === 'Fresh Meat') href = '/meat';
           else if (cat === 'Puja Essentials') href = '/puja';
