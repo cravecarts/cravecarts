@@ -179,10 +179,39 @@ export default function Home() {
     const onCustom = () => setDynamicShops(loadLocal());
     window.addEventListener("storage", onStorage);
     window.addEventListener("crave-shops-updated", onCustom);
+    const refreshRemote = () => {
+      fetchSheetApprovedShops()
+        .then((remote) => {
+          if (cancelled) return;
+          const live = (remote || []).map((s: any) => ({
+            ...s,
+            isDemo: false,
+            is_open: s?.isOpen !== false,
+            landmark: s?.address || s?.landmark || "Japla, Hussainabad",
+            phone: s?.phone || "",
+            pin_code: "822116",
+            owner_name: "",
+            order_mode: "Menu",
+            completed_orders_count: 0,
+            free_trial_limit: 0,
+            is_active: true,
+            menu: Array.isArray(s?.items) ? s.items : [],
+            items: Array.isArray(s?.items) ? s.items : [],
+          }));
+          setDynamicShops((prev) => merge(prev, live));
+        })
+        .catch(() => {});
+    };
+    const onFocus = () => refreshRemote();
+    const onVisibility = () => { if (document.visibilityState === "visible") refreshRemote(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelled = true;
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("crave-shops-updated", onCustom);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
