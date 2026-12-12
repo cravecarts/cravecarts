@@ -3,18 +3,21 @@ import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import ZoomModal from "@/components/ZoomModal";
 
-const MEATS = ["Mutton", "Broiler Chicken", "Desi Chicken"];
+const MEATS = [
+  { name: "Mutton", img: "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=400" },
+  { name: "Broiler Chicken", img: "https://images.unsplash.com/photo-1604503452763-2f8a6f8f9d1b?w=400" },
+  { name: "Desi Chicken", img: "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=400" },
+];
 const WEIGHTS = ["250g", "500g", "1kg", "2kg"];
 const CUTS = ["Skinless", "With Skin", "Curry Cut", "Biryani Cut"];
-const IMG = "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=400";
 
-function Card({ name }: { name: string }) {
+function Card({ name, img }: { name: string; img: string }) {
   const [zoom, setZoom] = useState<string | null>(null);
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-sm">
       <div className="flex gap-3">
-        <div className="h-20 w-20 bg-slate-200 dark:bg-slate-700 rounded cursor-zoom-in overflow-hidden" onClick={() => setZoom(IMG)}>
-          <img src={IMG} alt={name} className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/logo.png"; }} />
+        <div className="h-20 w-20 bg-slate-200 dark:bg-slate-700 rounded cursor-zoom-in overflow-hidden" onClick={() => setZoom(img)}>
+          <img src={img} alt={name} className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/logo.png"; }} />
         </div>
         {zoom && <ZoomModal src={zoom} alt={name} onClose={() => setZoom(null)} />}
         <div className="flex-1">
@@ -22,7 +25,6 @@ function Card({ name }: { name: string }) {
             <div className="font-bold text-slate-900 dark:text-white">{name}</div>
             <span className="text-[10px] bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300 px-1.5 py-0.5 rounded">Meat</span>
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">₹399 / kg</div>
           <div className="flex flex-wrap gap-1 mb-1">
             {WEIGHTS.map((w) => <span key={w} className="text-[10px] bg-slate-100 dark:bg-slate-700 dark:text-slate-300 px-2 py-0.5 rounded">{w}</span>)}
           </div>
@@ -55,7 +57,7 @@ export default function MeatPage() {
           </span>
         </div>
         <div className="grid grid-cols-1 gap-4">
-          {MEATS.map((m) => <Card key={m} name={m} />)}
+          {MEATS.map((m) => <Card key={m.name} name={m.name} img={m.img} />)}
         </div>
       </div>
     </div>

@@ -3,16 +3,28 @@ import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import ZoomModal from "@/components/ZoomModal";
 
-const SONERIVER = ["Chelhwa", "Tengra/Palwa", "Bami", "Pothia", "Singhi/Mangur", "Rewa/Bata"];
-const REGULAR = ["Rohu", "Katla", "Bachwa", "Pangas", "Jhinga"];
-const IMG = "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400";
+const SONERIVER = [
+  { name: "Chelhwa", img: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400" },
+  { name: "Tengra/Palwa", img: "https://images.unsplash.com/photo-1534043464124-3be32fe000c9?w=400" },
+  { name: "Bami", img: "https://images.unsplash.com/photo-1516684732162-799a0060b3e5?w=400" },
+  { name: "Pothia", img: "https://images.unsplash.com/photo-1535591273668-578e31182c4f?w=400" },
+  { name: "Singhi/Mangur", img: "https://images.unsplash.com/photo-1544943910-4c1dc44aab44?w=400" },
+  { name: "Rewa/Bata", img: "https://images.unsplash.com/photo-1599084993091-1e1563f10c00?w=400" },
+];
+const REGULAR = [
+  { name: "Rohu", img: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&sat=-20" },
+  { name: "Katla", img: "https://images.unsplash.com/photo-1534043464124-3be32fe000c9?w=400&sat=-20" },
+  { name: "Bachwa", img: "https://images.unsplash.com/photo-1516684732162-799a0060b3e5?w=400&sat=-20" },
+  { name: "Pangas", img: "https://images.unsplash.com/photo-1535591273668-578e31182c4f?w=400&sat=-20" },
+  { name: "Jhinga", img: "https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=400" },
+];
 
 function inSlot(start: number, end: number) {
   const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false }).format(new Date()));
   return h >= start && h < end;
 }
 
-function Card({ name, badge, price, img }: { name: string; badge: string; price: number; img: string }) {
+function Card({ name, badge, img }: { name: string; badge: string; img: string }) {
   const [zoom, setZoom] = useState<string | null>(null);
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl p-3 shadow-sm flex flex-col">
@@ -24,7 +36,6 @@ function Card({ name, badge, price, img }: { name: string; badge: string; price:
         <div className="font-semibold text-sm text-slate-900 dark:text-white">{name}</div>
         <span className="text-[10px] bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-300 px-1.5 py-0.5 rounded">{badge}</span>
       </div>
-      <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">₹{price} / kg</div>
       <button className="mt-auto w-full bg-cyan-600 text-white text-xs py-1.5 rounded-lg hover:bg-cyan-700 transition">Add to Cart</button>
     </div>
   );
@@ -53,7 +64,7 @@ export default function FishPage() {
             </span>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {SONERIVER.map((n) => <Card key={n} name={n} badge="Fish" price={299} img={IMG} />)}
+            {SONERIVER.map((n) => <Card key={n.name} name={n.name} badge="Fish" img={n.img} />)}
           </div>
         </section>
 
@@ -65,7 +76,7 @@ export default function FishPage() {
             </span>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {REGULAR.map((n) => <Card key={n} name={n} badge="Fish" price={249} img={IMG} />)}
+            {REGULAR.map((n) => <Card key={n.name} name={n.name} badge="Fish" img={n.img} />)}
           </div>
         </section>
       </div>
