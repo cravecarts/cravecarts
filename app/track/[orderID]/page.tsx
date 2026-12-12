@@ -53,11 +53,16 @@ function TrackOrderContent() {
       </div>
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <span className="text-xs font-semibold text-slate-400">Current Status</span>
-          <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${cancelled ? "bg-red-500/20 text-red-300 border border-red-500/50" : "bg-cyan-500/20 text-cyan-300 border border-cyan-400/50"}`}>
-            {order?.status || "Order Placed"}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full px-3 py-1 text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">
+              App Alert + WhatsApp Ready ✓
+            </span>
+            <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${cancelled ? "bg-red-500/20 text-red-300 border border-red-500/50" : "bg-cyan-500/20 text-cyan-300 border border-cyan-400/50"}`}>
+              {order?.status || "Order Placed"}
+            </span>
+          </div>
         </div>
 
         {!cancelled && (
@@ -84,7 +89,22 @@ function TrackOrderContent() {
 
       {order ? (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
-          <h2 className="text-base font-extrabold text-cyan-300">Order Summary</h2>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h2 className="text-base font-extrabold text-cyan-300">Order Summary</h2>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  const num = String(order.shopWhatsappNumber || "7209008225").replace(/\D/g, "").slice(-10);
+                  const text = encodeURIComponent(`Order ${order.id} - ${order.shopName}`);
+                  window.open(`https://wa.me/91${num}?text=${text}`, "_blank", "noopener,noreferrer");
+                } catch {}
+              }}
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white"
+            >
+              Resend Order on Shop WhatsApp
+            </button>
+          </div>
           <div className="space-y-2 text-sm">
             {(order.items || []).map((it: any, i: number) => (
               <div key={i} className="flex justify-between border-b border-slate-800/80 pb-2">
