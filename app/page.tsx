@@ -193,9 +193,28 @@ export default function Home() {
     }));
 
   const nonVegCategories = ["Meat", "Fish", "Eggs", "Fresh Meat", "Mutton"];
-  const baseShops = (pureVegOnly
+  const allShopsRaw = (pureVegOnly
     ? [...INITIAL_SHOPS, ...normalizedDynamic].filter((s: any) => !nonVegCategories.includes(s.category))
     : [...INITIAL_SHOPS, ...normalizedDynamic]);
+
+  // Mark demo shops explicitly; real shops never demo
+  const allShops = allShopsRaw.map((s: any) => ({
+    ...s,
+    isDemo: s?.isDemo === true ? true : false,
+  }));
+
+  // Real shops count
+  const realShops = allShops.filter((s: any) => !s.isDemo);
+  const demoShops = allShops.filter((s: any) => s.isDemo === true);
+
+  // Remove N demo shops where N = number of real shops
+  const removeCount = Math.min(realShops.length, demoShops.length);
+  const visibleDemoShops = demoShops.slice(removeCount);
+
+  // Real shops first (newest first), then remaining demos
+  const orderedShops = [...realShops.reverse(), ...visibleDemoShops];
+
+  const baseShops = orderedShops;
   const filteredShops = selectedCategory === 'All'
     ? baseShops
     : baseShops.filter((s: any) => s.category === selectedCategory).filter((shop: any) => {

@@ -14,6 +14,7 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 12,
     free_trial_limit: 15,
     is_active: true,
+    isDemo: true,
     pin: '1234'
   },
   {
@@ -29,6 +30,7 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 18,
     free_trial_limit: 15,
     is_active: true,
+    isDemo: true,
     pin: '1234'
   },
   {
@@ -44,6 +46,7 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 5,
     free_trial_limit: 15,
     is_active: true,
+    isDemo: true,
     pin: '1234'
   },
   {
@@ -59,6 +62,7 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 8,
     free_trial_limit: 15,
     is_active: true,
+    isDemo: true,
     pin: '1234'
   },
   {
@@ -74,6 +78,7 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 22,
     free_trial_limit: 15,
     is_active: true,
+    isDemo: true,
     pin: '1234'
   },
   {
@@ -89,6 +94,7 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 0,
     free_trial_limit: 15,
     is_active: true,
+    isDemo: true,
     pin: "1234"
   },
   {
@@ -104,6 +110,7 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 0,
     free_trial_limit: 15,
     is_active: true,
+    isDemo: true,
     pin: "1234"
   },
   {
@@ -119,6 +126,7 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 0,
     free_trial_limit: 15,
     is_active: true,
+    isDemo: true,
     pin: "1234"
   },
   {

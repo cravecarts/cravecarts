@@ -13,6 +13,7 @@ export interface Shop {
   is_active: boolean;
   pin?: string;
   created_at?: string;
+  isDemo?: boolean;
 }
 
 export interface MenuItem {
