@@ -147,19 +147,30 @@ export default function Home() {
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar mb-8">
-        {CATEGORIES.map(cat => (
-          <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
-            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-              selectedCategory === cat
-                ? 'bg-cyan-600 text-white'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
+        {CATEGORIES.map(cat => {
+          const isSpecial = cat === 'Meat' || cat === 'Fish' || cat === 'Eggs';
+          const href = isSpecial ? `/${cat.toLowerCase()}` : null;
+          if (href) {
+            return (
+              <Link key={cat} href={href} className="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors bg-slate-800 text-slate-300 hover:bg-slate-700">
+                {cat}
+              </Link>
+            );
+          }
+          return (
+            <button
+              key={cat}
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                selectedCategory === cat
+                  ? 'bg-cyan-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              {cat}
+            </button>
+          );
+        })}
       </div>
 
       {/* Shops Grid */}

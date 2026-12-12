@@ -67,6 +67,15 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
           <Link href="/my-orders" className="text-emerald-400 hover:text-emerald-300 font-semibold transition">
             My Order
           </Link>
+          <Link href="/meat" className="text-slate-200 hover:text-cyan-400 transition">
+            Meat
+          </Link>
+          <Link href="/fish" className="text-slate-200 hover:text-cyan-400 transition">
+            Fish
+          </Link>
+          <Link href="/eggs" className="text-slate-200 hover:text-cyan-400 transition">
+            Eggs
+          </Link>
           <Link href="/partner-with-us" className="text-slate-200 hover:text-cyan-400 transition">
             Partner with Us
           </Link>
