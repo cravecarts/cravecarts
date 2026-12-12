@@ -1,3 +1,4 @@
+import { syncShopToSheet } from "@/lib/liveShops";
 'use client';
 import { CATEGORY_ITEM_SUGGESTIONS } from "@/lib/catalogSuggestions";
 import React from "react";
@@ -249,6 +250,8 @@ function ShopkeeperMenuManager() {
     );
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    const syncedAdd = updated.find((s: any) => s.id === matchedShop.id);
+    if (syncedAdd) syncShopToSheet(syncedAdd);
     setIName("");
     setIPrice("");
     setMsg("Item added to your shop!");
@@ -264,6 +267,8 @@ function ShopkeeperMenuManager() {
     );
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    const syncedRem = updated.find((s: any) => s.id === matchedShop.id);
+    if (syncedRem) syncShopToSheet(syncedRem);
     setMsg("Item removed!");
     setTimeout(() => setMsg(""), 2500);
   }

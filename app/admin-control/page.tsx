@@ -1,4 +1,5 @@
-﻿"use client";
+import { syncShopToSheet } from "@/lib/liveShops";
+"use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CATEGORY_ITEM_SUGGESTIONS } from "@/lib/catalogSuggestions";
@@ -232,6 +233,7 @@ export default function AdminControlPage() {
     const updated = [newShop, ...shops];
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    syncShopToSheet(newShop);
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
     setName("");
     setAddress("");
@@ -251,6 +253,8 @@ export default function AdminControlPage() {
     );
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    const changed = updated.find((s: any) => s.id === id);
+    if (changed) syncShopToSheet(changed);
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
     setStatusMsg(`Shop status updated to ${nextStatus}`);
     setTimeout(() => setStatusMsg(""), 2500);
@@ -399,7 +403,7 @@ export default function AdminControlPage() {
         >
           <div className="space-y-1">
             <span className="inline-block rounded-full bg-cyan-500/15 border border-cyan-500/40 px-3 py-1 text-[11px] font-bold text-cyan-300">
-              🔐 Restricted Admin Access
+              ?? Restricted Admin Access
             </span>
             <h1 className="text-xl font-black text-white pt-1">CraveCarts Admin Portal</h1>
             <p className="text-xs text-slate-400">
@@ -455,14 +459,14 @@ export default function AdminControlPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-500/30 bg-slate-900 p-4">
         <div>
           <h1 className="text-lg font-black text-cyan-400">CraveCarts Admin &amp; Analytics Portal</h1>
-          <p className="text-xs text-slate-400">Managed by G-raphy and team • Japla (822116)</p>
+          <p className="text-xs text-slate-400">Managed by G-raphy and team � Japla (822116)</p>
         </div>
         <div className="flex items-center gap-2">
           <Link
             href="/"
             className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-cyan-400"
           >
-            ← Back to Home
+            ? Back to Home
           </Link>
           <button
             type="button"
@@ -476,7 +480,7 @@ export default function AdminControlPage() {
 
       {statusMsg && (
         <div className="rounded-xl bg-emerald-500/20 border border-emerald-500/50 px-4 py-2.5 text-xs font-bold text-emerald-300">
-          ✅ {statusMsg}
+          ? {statusMsg}
         </div>
       )}
 
@@ -503,7 +507,7 @@ export default function AdminControlPage() {
         <div className="rounded-2xl border border-purple-500/30 bg-slate-900 p-4 space-y-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-purple-400">Overall Progress</p>
           <p className="text-2xl font-black text-white">{progressPercent}%</p>
-          <p className="text-[11px] text-slate-400">{shops.length} real shops • {ordersList.length} orders</p>
+          <p className="text-[11px] text-slate-400">{shops.length} real shops � {ordersList.length} orders</p>
         </div>
       </div>
 
@@ -587,7 +591,7 @@ export default function AdminControlPage() {
                     localStorage.setItem("crave_orders", JSON.stringify(merged));
                   }
                   const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-                  setSyncNotice({ ok: true, text: `Saved & synced successfully! (${syncedCount} cloud orders � ${timeStr})` });
+                  setSyncNotice({ ok: true, text: `Saved & synced successfully! (${syncedCount} cloud orders ? ${timeStr})` });
                 } catch {
                   const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
                   setSyncNotice({ ok: true, text: `Sync URL saved successfully! (${timeStr})` });
@@ -610,7 +614,7 @@ export default function AdminControlPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-emerald-400">
-              💰 Orders, Delivery &amp; Commission Report
+              ?? Orders, Delivery &amp; Commission Report
             </h2>
             <p className="text-[11px] text-slate-400">
               All over orders, delivered, cancelled aur aapka total commission hisaab
@@ -639,7 +643,7 @@ export default function AdminControlPage() {
           <div className="rounded-xl border border-emerald-500/30 bg-slate-950 p-3.5">
             <p className="text-[11px] font-bold text-emerald-400 uppercase">Delivered</p>
             <p className="text-2xl font-black text-emerald-300 mt-0.5">{deliveredOrders.length}</p>
-            <p className="text-[10px] text-slate-400">Value: ₹{deliveredRevenue.toLocaleString("en-IN")}</p>
+            <p className="text-[10px] text-slate-400">Value: ?{deliveredRevenue.toLocaleString("en-IN")}</p>
           </div>
 
           <div className="rounded-xl border border-rose-500/30 bg-slate-950 p-3.5">
@@ -650,7 +654,7 @@ export default function AdminControlPage() {
 
           <div className="rounded-xl border border-amber-500/40 bg-slate-950 p-3.5">
             <p className="text-[11px] font-bold text-amber-400 uppercase">Commission Bana</p>
-            <p className="text-2xl font-black text-amber-300 mt-0.5">₹{totalCommissionEarned.toLocaleString("en-IN")}</p>
+            <p className="text-2xl font-black text-amber-300 mt-0.5">?{totalCommissionEarned.toLocaleString("en-IN")}</p>
             <p className="text-[10px] text-slate-400">@ {commissionRate}% on delivered</p>
           </div>
         </div>
@@ -672,12 +676,12 @@ export default function AdminControlPage() {
                 >
                   <div>
                     <p className="font-bold text-white">
-                      {ord?.shopName || "CraveCarts Order"} •{" "}
-                      <span className="text-cyan-300">₹{amt}</span>{" "}
-                      <span className="text-[11px] text-amber-300">(Comm: ₹{comm})</span>
+                      {ord?.shopName || "CraveCarts Order"} �{" "}
+                      <span className="text-cyan-300">?{amt}</span>{" "}
+                      <span className="text-[11px] text-amber-300">(Comm: ?{comm})</span>
                     </p>
                     <p className="text-[11px] text-slate-400">
-                      Customer: {ord?.customerName || ord?.name || "Customer"} • Status:{" "}
+                      Customer: {ord?.customerName || ord?.name || "Customer"} � Status:{" "}
                       <strong
                         className={
                           st === "Delivered"
@@ -718,7 +722,7 @@ export default function AdminControlPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-white">🚀 Launch &amp; Growth Progress</h2>
+            <h2 className="text-sm font-extrabold text-white">?? Launch &amp; Growth Progress</h2>
             <span className="rounded-full bg-cyan-500/20 px-2.5 py-0.5 text-xs font-extrabold text-cyan-300">
               {progressPercent}% Complete
             </span>
@@ -730,17 +734,17 @@ export default function AdminControlPage() {
             />
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300 pt-1">
-            <li>✅ Website &amp; PWA App Live on Vercel</li>
-            <li>✅ Multi-Theme (Default / Light / Dark) &amp; Zomato UI Ready</li>
-            <li>{shops.length > 0 ? "✅" : "⏳"} Real Local Shops Onboarded ({shops.length} added)</li>
-            <li>{reviewCount > 0 ? "✅" : "⏳"} Customer Ratings &amp; Reviews ({reviewCount} reviews)</li>
-            <li>{analytics.appDownloads > 0 ? "✅" : "⏳"} App Downloads / Installs ({analytics.appDownloads} installs)</li>
-            <li>{ordersList.length > 0 ? "✅" : "⏳"} Customer Orders Processed ({ordersList.length} orders)</li>
+            <li>? Website &amp; PWA App Live on Vercel</li>
+            <li>? Multi-Theme (Default / Light / Dark) &amp; Zomato UI Ready</li>
+            <li>{shops.length > 0 ? "?" : "?"} Real Local Shops Onboarded ({shops.length} added)</li>
+            <li>{reviewCount > 0 ? "?" : "?"} Customer Ratings &amp; Reviews ({reviewCount} reviews)</li>
+            <li>{analytics.appDownloads > 0 ? "?" : "?"} App Downloads / Installs ({analytics.appDownloads} installs)</li>
+            <li>{ordersList.length > 0 ? "?" : "?"} Customer Orders Processed ({ordersList.length} orders)</li>
           </ul>
         </div>
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
-          <h2 className="text-sm font-extrabold text-white">📊 Recent Visitors &amp; App Installs</h2>
+          <h2 className="text-sm font-extrabold text-white">?? Recent Visitors &amp; App Installs</h2>
           <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
             {analytics.recentLogs.length === 0 ? (
               <p className="text-xs text-slate-400">Abhi tak koi visitor activity record nahi hui hai.</p>
@@ -817,7 +821,7 @@ export default function AdminControlPage() {
             className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white"
           />
           <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500 hover:text-slate-950 transition">
-            <span>📸 Upload Original Photo (Gallery / Camera)</span>
+            <span>?? Upload Original Photo (Gallery / Camera)</span>
             <input
               type="file"
               accept="image/*"
@@ -854,7 +858,7 @@ export default function AdminControlPage() {
         <div className="rounded-xl border border-slate-700 bg-slate-950 p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-cyan-300">
-              Add Items ({category}) � Naam select/type karein aur apna Price (?) dalein
+              Add Items ({category}) ? Naam select/type karein aur apna Price (?) dalein
             </span>
             <span className="text-[11px] text-slate-400">{addedItemsList.length} items added</span>
           </div>
@@ -920,13 +924,13 @@ export default function AdminControlPage() {
                   key={idx}
                   className="inline-flex items-center gap-2 rounded-lg bg-cyan-500/15 border border-cyan-500/40 px-2.5 py-1 text-xs font-bold text-cyan-200"
                 >
-                  {it.name} � ?{it.price}
+                  {it.name} ? ?{it.price}
                   <button
                     type="button"
                     onClick={() => setAddedItemsList((prev) => prev.filter((_, i) => i !== idx))}
                     className="text-rose-400 hover:text-rose-300 font-black"
                   >
-                    �
+                    ?
                   </button>
                 </span>
               ))}
@@ -945,7 +949,7 @@ export default function AdminControlPage() {
       {/* 5. SHOP VERIFICATION */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
         <h2 className="text-sm font-extrabold text-white">
-          🛡️ Shop Verification &amp; Blacklist Management ({shops.length})
+          ??? Shop Verification &amp; Blacklist Management ({shops.length})
         </h2>
         {shops.length === 0 ? (
           <p className="text-xs text-slate-400">Abhi koi nayi real shop add nahi ki gayi hai.</p>
@@ -964,7 +968,7 @@ export default function AdminControlPage() {
                     </span>
                   </p>
                   <p className="text-slate-400">
-                    {s.category} • {s.address}
+                    {s.category} � {s.address}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -1007,7 +1011,7 @@ export default function AdminControlPage() {
       <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-extrabold text-cyan-400">
-            📩 Customer Messages &amp; Feedback ({messages.length})
+            ?? Customer Messages &amp; Feedback ({messages.length})
           </h2>
           {messages.length > 0 && (
             <button
@@ -1030,7 +1034,7 @@ export default function AdminControlPage() {
               <div key={i} className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-white">
-                    {m.name || "Customer"} • <span className="text-cyan-400">{m.type}</span>
+                    {m.name || "Customer"} � <span className="text-cyan-400">{m.type}</span>
                   </span>
                   <span className="text-[10px] text-slate-400">{m.date}</span>
                 </div>

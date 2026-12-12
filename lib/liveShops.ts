@@ -46,3 +46,25 @@ export async function fetchSheetApprovedShops(): Promise<LiveShop[]> {
     return [];
   }
 }
+export async function syncShopToSheet(shop: any) {
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "upsertShop",
+        shop: {
+          id: String(shop.id || ""),
+          name: String(shop.name || ""),
+          category: String(shop.category || "Hotels & Food"),
+          address: String(shop.address || shop.landmark || "Japla, Hussainabad"),
+          phone: String(shop.whatsapp || shop.phone || ""),
+          image: String(shop.photo || shop.image || ""),
+          status: String(shop.status || "Approved").toUpperCase(),
+          items: Array.isArray(shop.items) ? shop.items : []
+        }
+      })
+    });
+  } catch {}
+}
