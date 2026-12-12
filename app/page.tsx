@@ -128,13 +128,28 @@ export default function Home() {
       } catch {}
       return [];
     };
+    const normalizeName = (s: any) => String(s?.name || "").trim().toLowerCase().replace(/\s+/g, " ");
     const merge = (local: any[], remote: any[]) => {
-      const map = new Map<string, any>();
-      [...local, ...remote].forEach((s, idx) => {
-        const key = String(s?.id || `shop-${idx}`);
-        if (!map.has(key)) map.set(key, s);
+      const byKey = new Map<string, any>();
+      // remote first so remote wins
+      [...remote, ...local].forEach((s) => {
+        if (!s) return;
+        const key = String(s?.id || "").trim() || ("name:" + normalizeName(s));
+        const nameKey = "name:" + normalizeName(s);
+        if (byKey.has(key) || byKey.has(nameKey)) return;
+        byKey.set(key, s);
+        byKey.set(nameKey, s);
       });
-      return Array.from(map.values());
+      const seen = new Set<string>();
+      const out: any[] = [];
+      byKey.forEach((s, k) => {
+        if (seen.has(k)) return;
+        // only emit primary entries (id or name key first occurrence)
+        out.push(s);
+      });
+      // dedupe out by reference
+      const uniq = Array.from(new Set(out));
+      return uniq;
     };
     setDynamicShops(loadLocal());
     fetchSheetApprovedShops()
