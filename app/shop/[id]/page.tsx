@@ -17,8 +17,66 @@ function ShopContent() {
   const id = (params?.id as string) || '';
 
   const router = useRouter();
-  const shop = INITIAL_SHOPS.find(s => s.id === id) || INITIAL_SHOPS[0];
-  const items = INITIAL_MENU_ITEMS.filter(i => i.shop_id === shop.id);
+  const [shop, setShop] = useState<any>(null);
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const resolve = async () => {
+      setLoading(true);
+      // local shops
+      let found: any = INITIAL_SHOPS.find((s: any) => String(s.id) === String(id)) || null;
+      try {
+        const saved = JSON.parse(localStorage.getItem("crave_custom_shops") || "[]");
+        if (Array.isArray(saved)) {
+          const local = saved.find((s: any) => String(s.id) === String(id));
+          if (local) found = local;
+        }
+      } catch {}
+      // remote approved shops
+      try {
+        const remote = await fetchSheetApprovedShops();
+        const live = (remote || []).map((s: any) => ({ ...s, id: String(s.id) }));
+        const r = live.find((s: any) => String(s.id) === String(id));
+        if (r) found = r;
+      } catch {}
+      if (cancelled) return;
+      if (found) {
+        const normalized = {
+          ...found,
+          id: String(found.id),
+          name: found.name || "Partner Shop",
+          category: found.category || "Hotels & Food",
+          landmark: found.landmark || found.address || found.location || "Japla, Hussainabad",
+          is_open: found.is_open !== false && found.isOpen !== false,
+          order_mode: found.order_mode || "Menu",
+          phone: found.phone || "",
+          menu: Array.isArray(found.menu) ? found.menu : Array.isArray(found.items) ? found.items : [],
+          items: Array.isArray(found.items) ? found.items : Array.isArray(found.menu) ? found.menu : [],
+        };
+        setShop(normalized);
+        // items
+        let it: any[] = [];
+        if (Array.isArray(normalized.items) && normalized.items.length) it = normalized.items;
+        else if (Array.isArray(normalized.menu) && normalized.menu.length) it = normalized.menu;
+        else it = INITIAL_MENU_ITEMS.filter((m: any) => String(m.shop_id) === String(id));
+        setItems(it.map((x: any, idx: number) => ({
+          id: String(x.id || `${id}-item-${idx + 1}`),
+          name: String(x.name || "Special Item"),
+          price: Number(x.price) || 0,
+          in_stock: x.in_stock !== false,
+          category: x.category || "",
+        })));
+      } else {
+        setShop(null);
+        setItems([]);
+      }
+      setLoading(false);
+    };
+    resolve();
+    return () => { cancelled = true; };
+  }, [id]);
 
   // Cart & Checkout state
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -245,6 +303,13 @@ const itemsSummary = shop.order_mode === "Menu"
     router.push(`/track/${orderId}`);
   };
 
+  if (loading) {
+    return <div className="container mx-auto px-4 py-6 max-w-4xl text-white">Loading shop...</div>;
+  }
+  if (!shop) {
+    return <div className="container mx-auto px-4 py-6 max-w-4xl text-white">Shop not found.</div>;
+  }
+
   return (
     <div className="container mx-auto px-4 py-6 max-w-4xl">
       <Link href="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-6">
@@ -286,7 +351,9 @@ const itemsSummary = shop.order_mode === "Menu"
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="md:col-span-2 space-y-4">
             <h2 className="text-lg font-bold text-white mb-4">Menu Items</h2>
-            {items.map(item => (
+            {items.length === 0 ? (
+              <p className="text-slate-400 text-sm py-6">No items added yet</p>
+            ) : items.map(item => (
               <div key={item.id} className="card p-4 flex justify-between items-center">
                 <div>
                   <h3 className="font-bold text-slate-200">{item.name}</h3>
