@@ -89,6 +89,7 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [globalSearch, setGlobalSearch] = useState("");
   const [pureVegOnly, setPureVegOnly] = useState(false);
+  const [dynamicShops, setDynamicShops] = useState<any[]>([]);
 
   useEffect(() => {
     try {
@@ -100,10 +101,80 @@ export default function Home() {
     return () => window.removeEventListener("crave-veg-filter", handler);
   }, []);
 
+  // Load published/approved shops from admin (localStorage) + Google Sheet sync
+  useEffect(() => {
+    let cancelled = false;
+    const loadLocal = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("crave_custom_shops") || "[]");
+        if (Array.isArray(saved)) return saved;
+      } catch {}
+      return [];
+    };
+    const merge = (local: any[], remote: any[]) => {
+      const map = new Map<string, any>();
+      [...local, ...remote].forEach((s, idx) => {
+        const key = String(s?.id || `shop-${idx}`);
+        if (!map.has(key)) map.set(key, s);
+      });
+      return Array.from(map.values());
+    };
+    setDynamicShops(loadLocal());
+    fetchSheetApprovedShops()
+      .then((remote) => {
+        if (cancelled) return;
+        const live = (remote || []).map((s: any) => ({
+          ...s,
+          isDemo: false,
+          is_open: s?.isOpen !== false,
+          landmark: s?.address || s?.landmark || "Japla, Hussainabad",
+          phone: s?.phone || "",
+          pin_code: "822116",
+          owner_name: s?.name || "",
+          order_mode: "Menu",
+          completed_orders_count: 0,
+          free_trial_limit: 0,
+          is_active: true,
+          menu: Array.isArray(s?.items) ? s.items : [],
+          items: Array.isArray(s?.items) ? s.items : [],
+        }));
+        setDynamicShops((prev) => merge(prev, live));
+      })
+      .catch(() => {});
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "crave_custom_shops") setDynamicShops(loadLocal());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  const isApprovedShop = (shop: any) => {
+    const st = String(shop?.status || shop?.isOpen === false ? "Denied" : "Approved").toLowerCase();
+    if (shop?.status) {
+      return ["approved", "active", "published", "live"].includes(String(shop.status).toLowerCase());
+    }
+    return shop?.is_open !== false;
+  };
+
+  const normalizedDynamic = dynamicShops
+    .filter((s) => isApprovedShop(s))
+    .map((s: any) => ({
+      ...s,
+      isDemo: false,
+      is_open: s?.isOpen !== false && s?.is_open !== false,
+      landmark: s?.address || s?.landmark || s?.location || "Japla, Hussainabad",
+      category: s?.category || "Hotels & Food",
+      menu: Array.isArray(s?.menu) ? s.menu : Array.isArray(s?.items) ? s.items : [],
+      items: Array.isArray(s?.items) ? s.items : Array.isArray(s?.menu) ? s.menu : [],
+    }));
+
   const nonVegCategories = ["Meat", "Fish", "Eggs", "Fresh Meat", "Mutton"];
-  const baseShops = pureVegOnly
-    ? INITIAL_SHOPS.filter((s: any) => !nonVegCategories.includes(s.category))
-    : INITIAL_SHOPS;
+  const baseShops = (pureVegOnly
+    ? [...INITIAL_SHOPS, ...normalizedDynamic].filter((s: any) => !nonVegCategories.includes(s.category))
+    : [...INITIAL_SHOPS, ...normalizedDynamic]);
   const filteredShops = selectedCategory === 'All'
     ? baseShops
     : baseShops.filter((s: any) => s.category === selectedCategory).filter((shop: any) => {
