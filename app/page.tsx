@@ -10,7 +10,7 @@ import { Shop } from '@/types';
 import Link from 'next/link';
 import { Store, Clock, MapPin } from 'lucide-react';
 
-const CATEGORIES = ['All', 'Hotels & Food', 'Sweets', 'Kirana & Ration', 'Snacks & Cold Drinks', 'Meat', 'Fish', 'Eggs', 'Medical', 'Groceries & Dairy', 'Fruits & Vegetables', 'OTC Medicines & Baby Care', 'Puja Essentials', 'Hardware & Electric Shops'];
+const CATEGORIES = ['All', 'Hotels & Food', 'Sweets', 'Kirana & Ration', 'Snacks & Cold Drinks', 'Fresh Meat', 'Medical', 'Groceries & Dairy', 'Fruits & Vegetables', 'OTC Medicines & Baby Care', 'Puja Essentials', 'Hardware & Electric Shops'];
 
 
 function getDemoShopPhoto(shop: any): string {
@@ -149,9 +149,10 @@ export default function Home() {
       <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar mb-8">
         {CATEGORIES.map(cat => {
           let href = null;
-          if (cat === 'Meat') href = '/meat';
-          else if (cat === 'Fish') href = '/fish';
-          else if (cat === 'Eggs') href = '/eggs';
+          if (cat === 'Fresh Meat') href = '/meat';
+          else if (cat === 'Puja Essentials') href = '/puja';
+          else if (cat === 'OTC Medicines & Baby Care' || cat === 'Medical') href = '/medicine';
+          else if (cat === 'Groceries & Dairy') href = '/dairy';
           else if (cat === 'Puja Essentials') href = '/puja';
           else if (cat === 'OTC Medicines & Baby Care' || cat === 'Medical') href = '/medicine';
           else if (cat === 'Groceries & Dairy') href = '/dairy';

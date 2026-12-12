@@ -69,13 +69,7 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
             Home Services
           </Link>
           <Link href="/meat" className="text-slate-200 hover:text-cyan-400 transition">
-            Meat
-          </Link>
-          <Link href="/fish" className="text-slate-200 hover:text-cyan-400 transition">
-            Fish
-          </Link>
-          <Link href="/eggs" className="text-slate-200 hover:text-cyan-400 transition">
-            Eggs
+            Fresh Meat
           </Link>
           <Link href="/partner-with-us" className="text-slate-200 hover:text-cyan-400 transition">
             Partner with Us
