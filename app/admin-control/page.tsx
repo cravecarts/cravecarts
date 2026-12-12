@@ -1,6 +1,5 @@
-import { syncShopToSheet } from "@/lib/liveShops";
-import { syncShopToSheet } from "@/lib/liveShops";
 "use client";
+import { syncShopToSheet } from "@/lib/liveShops";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CATEGORY_ITEM_SUGGESTIONS } from "@/lib/catalogSuggestions";
