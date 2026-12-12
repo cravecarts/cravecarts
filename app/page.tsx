@@ -212,22 +212,9 @@ export default function Home() {
     ? [...INITIAL_SHOPS, ...normalizedDynamic].filter((s: any) => !nonVegCategories.includes(s.category))
     : [...INITIAL_SHOPS, ...normalizedDynamic]);
 
-  // Mark demo shops explicitly; real shops never demo
-  const allShops = allShopsRaw.map((s: any) => ({
-    ...s,
-    isDemo: s?.isDemo === true ? true : false,
-  }));
+  const allShops = allShopsRaw.map((s: any) => ({ ...s, isDemo: false }));
 
-  // Real shops count
-  const realShops = allShops.filter((s: any) => !s.isDemo);
-  const demoShops = allShops.filter((s: any) => s.isDemo === true);
-
-  // Remove N demo shops where N = number of real shops
-  const removeCount = Math.min(realShops.length, demoShops.length);
-  const visibleDemoShops = demoShops.slice(removeCount);
-
-  // Real shops first (newest first), then remaining demos
-  const orderedShops = [...realShops.reverse(), ...visibleDemoShops];
+  const orderedShops = [...allShops].reverse();
 
   const baseShops = orderedShops;
   const filteredShops = selectedCategory === 'All'
@@ -350,16 +337,7 @@ export default function Home() {
                       <span>4.3</span>
                     </span>
                   </div>
-                  {isRealAddedShop(shop) ? (
-                    shop.name
-                  ) : (
-                    <span className="inline-flex flex-wrap items-center gap-1.5">
-                      <span className="rounded bg-amber-500/20 border border-amber-400/50 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
-                        Demo
-                      </span>
-                      <span>{shop.name}</span>
-                    </span>
-                  )}</h3>
+                  {shop.name}</h3>
             </div>
             <p className="text-sm text-slate-400 mb-4">{shop.category}</p>
           {(() => {

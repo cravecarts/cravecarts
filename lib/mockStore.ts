@@ -2,102 +2,6 @@ import { Shop, MenuItem, Order, PartnerRequest, AdminSettings } from '@/types';
 
 export const INITIAL_SHOPS: Shop[] = [
   {
-    id: 'shop-1',
-    name: 'Gupta Sweets & Bakers',
-    owner_name: 'Rajesh Gupta',
-    category: 'Sweets',
-    landmark: 'JP Chowk, Station Road',
-    phone: '9876543210',
-    pin_code: '822116',
-    is_open: true,
-    order_mode: 'Menu',
-    completed_orders_count: 12,
-    free_trial_limit: 15,
-    is_active: true,
-    isDemo: true,
-    pin: '1234'
-  },
-  {
-    id: 'shop-4',
-    name: 'Japla Medical Hall',
-    owner_name: 'Dr. A. K. Verma',
-    category: 'Medical',
-    landmark: 'Hospital Road',
-    phone: '9876543213',
-    pin_code: '822116',
-    is_open: true,
-    order_mode: 'KiranaList',
-    completed_orders_count: 8,
-    free_trial_limit: 15,
-    is_active: true,
-    isDemo: true,
-    pin: '1234'
-  },
-  {
-    id: 'shop-5',
-    name: 'Chaurasia Snacks & Cold Drinks',
-    owner_name: 'Ravi Chaurasia',
-    category: 'Snacks & Cold Drinks',
-    landmark: 'Bus Stand Junction',
-    phone: '9876543214',
-    pin_code: '822116',
-    is_open: true,
-    order_mode: 'Menu',
-    completed_orders_count: 22,
-    free_trial_limit: 15,
-    is_active: true,
-    isDemo: true,
-    pin: '1234'
-  },
-  {
-    id: "shop-6",
-    name: "Bhola Colddrinks",
-    owner_name: "Bhola",
-    category: "Snacks & Cold Drinks",
-    landmark: "Station road near JP Chowk, japla",
-    phone: "7667383443",
-    pin_code: "822116",
-    is_open: true,
-    order_mode: "Menu",
-    completed_orders_count: 0,
-    free_trial_limit: 15,
-    is_active: true,
-    isDemo: true,
-    pin: "1234"
-  },
-  {
-    id: "shop-7",
-    name: "G-raphy",
-    owner_name: "",
-    category: "Foods",
-    landmark: "Station road Japla, near brahm sthan",
-    phone: "7209008225",
-    pin_code: "822116",
-    is_open: true,
-    order_mode: "Menu",
-    completed_orders_count: 0,
-    free_trial_limit: 15,
-    is_active: true,
-    isDemo: true,
-    pin: "1234"
-  },
-  {
-    id: "shop-8",
-    name: "Japla Hardware & Electrical",
-    owner_name: "Ramesh Prasad",
-    category: "Hardware & Electric Shops",
-    landmark: "Main Road, Japla",
-    phone: "9876543218",
-    pin_code: "822116",
-    is_open: true,
-    order_mode: "Menu",
-    completed_orders_count: 0,
-    free_trial_limit: 15,
-    is_active: true,
-    isDemo: true,
-    pin: "1234"
-  },
-    {
     id: "shop-real-aakashdeep",
     name: "Hotel Aakashdeep",
     owner_name: "",
@@ -110,7 +14,6 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 0,
     free_trial_limit: 15,
     is_active: true,
-    isDemo: true,
     pin: "1234"
   },
   {
@@ -126,7 +29,6 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 0,
     free_trial_limit: 15,
     is_active: true,
-    isDemo: true,
     pin: "1234"
   },
   {
@@ -142,7 +44,6 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 0,
     free_trial_limit: 15,
     is_active: true,
-    isDemo: true,
     pin: "1234"
   },
   {
@@ -158,7 +59,6 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 0,
     free_trial_limit: 15,
     is_active: true,
-    isDemo: true,
     pin: "1234"
   },
   {
@@ -174,7 +74,21 @@ export const INITIAL_SHOPS: Shop[] = [
     completed_orders_count: 0,
     free_trial_limit: 15,
     is_active: true,
-    isDemo: true,
+    pin: "1234"
+  },
+  {
+    id: "shop-real-graphy",
+    name: "G-raphy",
+    owner_name: "",
+    category: "Foods",
+    landmark: "Station road Japla, near brahm sthan",
+    phone: "7209008225",
+    pin_code: "822116",
+    is_open: true,
+    order_mode: "Menu",
+    completed_orders_count: 0,
+    free_trial_limit: 15,
+    is_active: true,
     pin: "1234"
   },
 ];
