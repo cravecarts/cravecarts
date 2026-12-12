@@ -249,7 +249,7 @@ const [tipAmount, setTipAmount] = useState(0);
     }
 
     const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
-const itemsSummary = shop.order_mode === "Menu"
+    const itemsSummary = shop.order_mode === "Menu"
       ? cart.map((i: any) => i.name + " x" + i.quantity).join(", ")
       : ("Kirana List: " + (listNote || "Photo Attached"));
     const params = new URLSearchParams({
@@ -257,7 +257,7 @@ const itemsSummary = shop.order_mode === "Menu"
       id: orderId,
       shop: shop.name,
       pickup: (shop as Record<string, any>).location || "Japla",
-      customer: "Customer (" + customerPhone + ")",
+      customer: customerName || "Customer (" + customerPhone + ")",
       address: fulfillment === "Delivery" ? (address + ", " + landmark + " (" + pinCode + ")") : "Shop Pickup",
       total: String(grandTotal),
       payment: paymentMethod,
@@ -273,38 +273,43 @@ const itemsSummary = shop.order_mode === "Menu"
       );
     } catch {}
     toast.success('Order placed successfully!');
-    const itemsList = shop.order_mode === "Menu" ? cart.map((i: any) => "� " + i.name + " x" + i.quantity + " = Rs." + (i.price * i.quantity)).join("\n") : ("List Note: " + (listNote || "Photo List Attached"));
-    const waMsg = "*New CraveCarts Order (" + orderId + ")*\n*Shop:* " + shop.name + "\n*Mode:* " + fulfillment + "\n*Payment:* " + paymentMethod + (utr ? " (UTR: " + utr + ")" : "") + "\n\n*Items:*\n" + itemsList + "\n\n*Total:* Rs." + grandTotal + "\n*Customer Phone:* " + customerPhone + (fulfillment === "Delivery" ? "\n*Address:* " + address + ", " + landmark + " (" + pinCode + ")" : "");
-    const shopPhone = (shop.phone || "").replace(/\D/g, "").slice(-10);
-    if (shopPhone.length === 10) {
-
-    const rawShopPhone = ((shop as any).phone || (shop as any).whatsapp || "917209000000").replace(/[^0-9]/g, "");
-    const formattedPhone = rawShopPhone.length === 10 ? "91" + rawShopPhone : rawShopPhone;
-    const trackUrl = window.location.origin + "/track/" + orderId;
-    const waText = encodeURIComponent(
-      "*New CraveCarts Order (" + orderId + ")*\n" +
-      "*Shop:* " + shop.name + "\n" +
-      "*Items:*\n" + itemsSummary + "\n\n" +
-      "*--- Bill Summary ---*\n" +
-      "Item Total: Rs. " + cartTotal + "\n" +
-      "Delivery Charge: " + (fulfillment === "Delivery" ? (isFirstFiveOrders ? "FREE (Order #" + (pastOrdersCount + 1) + "/5 Offer)" : cartTotal > 199 ? "FREE (Above Rs.199)" : "Rs. 20") : "Rs. 0 (Pickup)") + "\n" +
-      "Platform Fee: " + (platformFee === 0 ? "FREE (Order #" + (pastOrdersCount + 1) + "/5 Offer)" : "Rs. " + platformFee) + "\n" +
-      "*Total:* Rs. " + (grandTotal) + " (" + (paymentMethod) + ")\n" +
-      "*Customer:* " + customerName + " (" + customerPhone + ")\n" +
-      "*Address:* " + (fulfillment) + "\n\n" +
-      "Confirm & Track: " + trackUrl
-    );
-    window.open("https://wa.me/" + formattedPhone + "?text=" + waText, "_blank");
-
-    
     try {
       const prev = JSON.parse(localStorage.getItem("cravecarts_my_orders") || "[]");
       prev.unshift({ id: orderId, shop: shop.name, items: itemsSummary, phone: customerPhone, date: new Date().toISOString() });
       localStorage.setItem("cravecarts_my_orders", JSON.stringify(prev.slice(0, 20)));
     } catch {}
 
-    window.location.href = `/track/${orderId}`; }
-    router.push(`/track/${orderId}`);
+    const lines = shop.order_mode === "Menu" ? cart.map((i: any) => `${i.name} x${i.quantity} = Rs.${safeN(i.price) * safeN(i.quantity)}`).join("\n") : `List: ${listNote || "Photo attached"}`;
+
+    // Clear cart immediately before redirect
+    setCart([]);
+    try {
+      const existing = JSON.parse(localStorage.getItem("cravecarts_global_cart") || "[]");
+      const other = Array.isArray(existing) ? existing.filter((x: any) => String(x.shop_id) !== String(shop.id)) : [];
+      localStorage.setItem("cravecarts_global_cart", JSON.stringify(other));
+      window.dispatchEvent(new Event("cravecarts-cart-updated"));
+    } catch {}
+
+    // WhatsApp number
+    let raw = String(shop?.whatsapp || shop?.phone || "").replace(/\D/g, "");
+    if (raw.length < 10) {
+      try {
+        const saved = JSON.parse(localStorage.getItem("crave_custom_shops") || "[]");
+        const local = Array.isArray(saved) ? saved.find((s: any) => String(s.id) === String(shop.id)) : null;
+        const num = String(local?.whatsapp || local?.phone || "");
+        const d = num.replace(/\D/g, "");
+        if (d.length >= raw.length) raw = d;
+      } catch {}
+    }
+    const last10 = raw.length >= 10 ? raw.slice(-10) : raw;
+    const formattedPhone = last10.length === 10 ? "91" + last10 : (raw || "917209000000");
+    const trackUrl = "https://cravecarts.vercel.app/track/" + orderId;
+    const waText = encodeURIComponent(
+      `Order ID: ${orderId}\nShop: ${shop.name}\nItems:\n${lines}\nSubtotal: Rs.${cartTotal}\nTotal: Rs.${grandTotal}\nCustomer: ${customerName}\nPhone: ${customerPhone}\nAddress: ${address}, ${landmark}\nPin: 822116 (Japla)\nOrder For: ${fulfillment}\nPayment: ${paymentMethod}\nTrack: ${trackUrl}`
+    );
+    const waUrl = `https://wa.me/${formattedPhone}?text=${waText}`;
+    try { window.location.assign(waUrl); } catch { window.location.href = waUrl; }
+    setTimeout(() => { window.location.href = `/track/${orderId}`; }, 800);
   };
 
   if (loading) {
@@ -384,8 +389,14 @@ const itemsSummary = shop.order_mode === "Menu"
             ) : (
               <div className="space-y-3 mb-6">
                 {cart.map(item => (
-                  <div key={item.id} className="flex justify-between text-sm">
-                    <span className="text-slate-300">{item.name} x {item.quantity}</span>
+                  <div key={item.id} className="flex justify-between items-center text-sm gap-2">
+                    <span className="text-slate-300 flex-1">{item.name}</span>
+                    <div className="flex items-center gap-1">
+                      <button type="button" onClick={() => setCart(prev => prev.map(i => i.id === item.id ? { ...i, quantity: Math.max(0, safeN(i.quantity) - 1) } : i).filter(i => safeN(i.quantity) >= 1))} className="w-6 h-6 rounded bg-slate-800 text-white text-xs">-</button>
+                      <span className="text-white w-6 text-center">{item.quantity}</span>
+                      <button type="button" onClick={() => setCart(prev => prev.map(i => i.id === item.id ? { ...i, quantity: safeN(i.quantity) + 1 } : i))} className="w-6 h-6 rounded bg-slate-800 text-white text-xs">+</button>
+                      <button type="button" onClick={() => setCart(prev => prev.filter(i => i.id !== item.id))} className="ml-1 text-red-400 text-xs">✕</button>
+                    </div>
                     <span className="font-bold text-white">₹{item.price * item.quantity}</span>
                   </div>
                 ))}
