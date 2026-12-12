@@ -1,5 +1,6 @@
 "use client";
-
+import { INITIAL_SHOPS } from "@/lib/mockStore";
+import { fetchSheetApprovedShops } from "@/lib/liveShops";
 import React, { useState, useEffect, useRef } from "react";
 import { ShoppingBag, X, Plus, Minus, Trash2, Send, GripVertical } from "lucide-react";
 
@@ -123,7 +124,7 @@ export default function GlobalCartDrawer() {
     setPos(next);
   };
 
-  const onPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const onPointerUp = async (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!draggingRef.current) return;
     draggingRef.current = false;
     try {
@@ -142,7 +143,7 @@ export default function GlobalCartDrawer() {
   const totalQty = items.reduce((s, it) => s + Number(it.qty || 1), 0);
   const itemTotal = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
 
-  const updateQty = (id: string, shopId: string, delta: number) => {
+  const updateQty = async (id: string, shopId: string, delta: number) => {
     const next = items
       .map((it) =>
         it.id === id && it.shop_id === shopId ? { ...it, qty: it.qty + delta } : it
@@ -152,12 +153,12 @@ export default function GlobalCartDrawer() {
     writeGlobalCart(next);
   };
 
-  const clearCart = () => {
+  const clearCart = async () => {
     setItems([]);
     writeGlobalCart([]);
   };
 
-  const handleUnifiedCheckout = (e: React.FormEvent) => {
+  const handleUnifiedCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
 
@@ -237,17 +238,56 @@ export default function GlobalCartDrawer() {
       localStorage.setItem("cravecarts_last_order_id", orderId);
     } catch {}
 
+        let shopWaRaw = "";
+    const targetShopId = String(items[0]?.shop_id || "").trim();
+    const targetShopName = String(items[0]?.shop_name || "").trim().toLowerCase();
+    try {
+      const localShops = JSON.parse(localStorage.getItem("crave_custom_shops") || "[]");
+      const allShops: any[] = [
+        ...(Array.isArray(localShops) ? localShops : []),
+        ...(Array.isArray(INITIAL_SHOPS) ? INITIAL_SHOPS : []),
+      ];
+      try {
+        const sheetShops = await fetchSheetApprovedShops();
+        if (Array.isArray(sheetShops)) allShops.push(...sheetShops);
+      } catch {}
+      const matched = allShops.find(
+        (s: any) =>
+          (targetShopId && String(s.id || "").trim() === targetShopId) ||
+          (targetShopName && String(s.name || "").trim().toLowerCase() === targetShopName)
+      );
+      shopWaRaw = String(matched?.whatsapp || matched?.phone || "");
+    } catch {}
+
+    const digits = shopWaRaw.replace(/\D/g, "");
+    const tenDigit = digits.length >= 10 ? digits.slice(-10) : "";
+    const targetWa = tenDigit ? "91" + tenDigit : "919999999999";
+
+    const cleanLines = items.map(
+      (it, idx) => `${idx + 1}. ${it.name} (${it.shop_name}) x${it.qty} = Rs.${it.price * it.qty}`
+    );
+
     const fullMsg = [
-      "🆔 *Order ID:* " + orderId,
-      msg,
-      "*Payment Mode:* " + (paymentMode === "UPI" ? "Demo UPI (" + upiMethod + ")" : "Cash on Delivery"),
-      "*Track Order:* https://cravecarts.vercel.app/track/" + orderId,
+      "*NEW ORDER - CRAVECARTS*",
+      `*Order ID:* ${orderId}`,
+      `*Shop:* ${items[0]?.shop_name || "CraveCarts Partner"}`,
+      "------------------------",
+      ...cleanLines,
+      "------------------------",
+      `*Total Bill:* Rs.${itemTotal}`,
+      `*Order For:* ${orderFor === "LOVED_ONES" ? "Loved Ones (" + (recipientName.trim() || "Recipient") + " - " + recipientPhone.trim() + ")" : "Self"}`,
+      `*Customer:* ${name}`,
+      `*Phone:* ${phone}`,
+      `*Address:* ${address}${landmark ? " (Landmark: " + landmark + ")" : ""}`,
+      "*Pin Code:* 822116 (Japla)",
+      `*Payment Mode:* ${paymentMode === "UPI" ? "UPI (" + upiMethod + ")" : "Cash on Delivery"}`,
+      `*Track Order:* https://cravecarts.vercel.app/track/${orderId}`,
     ].join("\n");
 
-    const waUrl = `https://wa.me/918873153272?text=${encodeURIComponent(fullMsg)}`;
+    const waUrl = `https://wa.me/${targetWa}?text=${encodeURIComponent(fullMsg)}`;
     clearCart();
     setOpen(false);
-    window.open(waUrl, "_blank");
+    window.location.href = waUrl;
   };
 
   return (
