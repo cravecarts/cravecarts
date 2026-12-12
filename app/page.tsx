@@ -148,8 +148,14 @@ export default function Home() {
 
       <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar mb-8">
         {CATEGORIES.map(cat => {
-          const isSpecial = cat === 'Meat' || cat === 'Fish' || cat === 'Eggs';
-          const href = isSpecial ? `/${cat.toLowerCase()}` : null;
+          let href = null;
+          if (cat === 'Meat') href = '/meat';
+          else if (cat === 'Fish') href = '/fish';
+          else if (cat === 'Eggs') href = '/eggs';
+          else if (cat === 'Puja Essentials') href = '/puja';
+          else if (cat === 'OTC Medicines & Baby Care' || cat === 'Medical') href = '/medicine';
+          else if (cat === 'Groceries & Dairy') href = '/dairy';
+
           if (href) {
             return (
               <Link key={cat} href={href} className="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors bg-slate-800 text-slate-300 hover:bg-slate-700">

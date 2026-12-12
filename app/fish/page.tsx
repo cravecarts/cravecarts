@@ -5,61 +5,70 @@ import ZoomModal from "@/components/ZoomModal";
 
 const SONERIVER = ["Chelhwa", "Tengra/Palwa", "Bami", "Pothia", "Singhi/Mangur", "Rewa/Bata"];
 const REGULAR = ["Rohu", "Katla", "Bachwa", "Pangas", "Jhinga"];
+const IMG = "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400";
+
+function inSlot(start: number, end: number) {
+  const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false }).format(new Date()));
+  return h >= start && h < end;
+}
+
+function Card({ name, badge, price, img }: { name: string; badge: string; price: number; img: string }) {
+  const [zoom, setZoom] = useState<string | null>(null);
+  return (
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-3 shadow-sm flex flex-col">
+      <div className="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 cursor-zoom-in overflow-hidden" onClick={() => setZoom(img)}>
+        <img src={img} alt={name} className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/logo.png"; }} />
+      </div>
+      {zoom && <ZoomModal src={zoom} alt={name} onClose={() => setZoom(null)} />}
+      <div className="flex items-start justify-between mb-1">
+        <div className="font-semibold text-sm text-slate-900 dark:text-white">{name}</div>
+        <span className="text-[10px] bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-300 px-1.5 py-0.5 rounded">{badge}</span>
+      </div>
+      <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">₹{price} / kg</div>
+      <button className="mt-auto w-full bg-cyan-600 text-white text-xs py-1.5 rounded-lg hover:bg-cyan-700 transition">Add to Cart</button>
+    </div>
+  );
+}
 
 export default function FishPage() {
-  const [zoom, setZoom] = useState<string | null>(null);
   const [soneriverOpen, setSoneriverOpen] = useState(false);
   const [regularOpen, setRegularOpen] = useState(false);
 
   useEffect(() => {
-    const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false }).format(new Date()));
-    setSoneriverOpen(h >= 7 && h < 9);
-    setRegularOpen(h >= 7 && h < 17);
+    setSoneriverOpen(inSlot(7, 9));
+    setRegularOpen(inSlot(7, 17));
   }, []);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-20">
       <Header />
       <div className="p-4 max-w-4xl mx-auto">
-        <h1 className="text-2xl font-bold mb-4">Fish Market (मछली बाज़ार)</h1>
+        <h1 className="text-2xl font-bold mb-4 text-slate-900 dark:text-white">Fish Market (मछली बाज़ार)</h1>
 
         <section className="mb-6">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-lg font-semibold">Sone River Morning Catch (7-9 AM)</h2>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Sone River Morning Catch (7-9 AM)</h2>
             <span className={`text-xs px-2 py-1 rounded ${soneriverOpen ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
               {soneriverOpen ? "Open Now" : "Next Slot: Tomorrow 7:00 AM"}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {SONERIVER.map((n) => (
-              <div key={n} className="bg-white rounded-xl p-3 shadow-sm">
-                <div className="h-24 bg-slate-200 rounded mb-2 cursor-zoom-in" onClick={() => setZoom("https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400")} />
-                <div className="font-semibold text-sm">{n}</div>
-                <div className="text-xs text-slate-500">{n} (सोन नदी)</div>
-              </div>
-            ))}
+            {SONERIVER.map((n) => <Card key={n} name={n} badge="Fish" price={299} img={IMG} />)}
           </div>
         </section>
 
         <section>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-lg font-semibold">Regular Fish (7 AM - 5 PM)</h2>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Regular Fish (7 AM - 5 PM)</h2>
             <span className={`text-xs px-2 py-1 rounded ${regularOpen ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
               {regularOpen ? "Open Now" : "Next Slot: Tomorrow 7:00 AM"}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {REGULAR.map((n) => (
-              <div key={n} className="bg-white rounded-xl p-3 shadow-sm">
-                <div className="h-24 bg-slate-200 rounded mb-2 cursor-zoom-in" onClick={() => setZoom("https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400")} />
-                <div className="font-semibold text-sm">{n}</div>
-                <div className="text-xs text-slate-500">{n}</div>
-              </div>
-            ))}
+            {REGULAR.map((n) => <Card key={n} name={n} badge="Fish" price={249} img={IMG} />)}
           </div>
         </section>
       </div>
-      {zoom && <ZoomModal src={zoom} alt="Fish" onClose={() => setZoom(null)} />}
     </div>
   );
 }
