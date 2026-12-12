@@ -3,6 +3,7 @@ import { ShoppingBag } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import InstallAppButton from "./InstallAppButton";
+import CustomerProfileChip from "./CustomerProfileChip";
 
 interface HeaderProps {
   cartCount?: number;
@@ -64,8 +65,8 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
           <Link href="/" className="text-slate-200 hover:text-cyan-400 transition">
             Home
           </Link>
-          <Link href="/my-orders" className="text-emerald-400 hover:text-emerald-300 font-semibold transition">
-            My Order
+          <Link href="/home-service" className="text-cyan-300 hover:text-cyan-200 font-semibold transition">
+            Home Services
           </Link>
           <Link href="/meat" className="text-slate-200 hover:text-cyan-400 transition">
             Meat
@@ -97,12 +98,7 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
             <InstallAppButton />
           </div>
 
-          <Link
-            href="/my-orders"
-            className="md:hidden text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-1.5 rounded-lg"
-          >
-            My Order
-          </Link>
+          <CustomerProfileChip />
 
           <button
             type="button"
@@ -147,6 +143,13 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
             className="block py-1.5 text-slate-100 hover:text-cyan-400"
           >
             Home
+          </Link>
+          <Link
+            href="/home-service"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-1.5 text-slate-100 hover:text-cyan-400"
+          >
+            Home Services
           </Link>
           <Link
             href="/my-orders"

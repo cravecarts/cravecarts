@@ -252,31 +252,6 @@ export default function GlobalCartDrawer() {
 
   return (
     <>
-      {/* Draggable Floating Cart Pill — customer can drag & position anywhere on screen */}
-      {pos && (
-        <button
-          ref={btnRef}
-          type="button"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          style={{ left: `${pos.x}px`, top: `${pos.y}px`, touchAction: "none" }}
-          aria-label="Draggable Floating Cart"
-          title="Tap to open Cart • Drag to move anywhere"
-          className="fixed z-[65] inline-flex cursor-grab active:cursor-grabbing select-none items-center gap-1.5 rounded-full border border-cyan-400/70 bg-slate-950/95 px-3.5 py-2.5 text-sm font-extrabold text-white shadow-2xl shadow-cyan-950/60 hover:border-cyan-300"
-        >
-          <GripVertical size={14} className="text-slate-500" />
-          <ShoppingBag size={17} className="text-cyan-400" />
-          <span>Cart</span>
-          <span className="rounded-full bg-cyan-400 px-2 py-0.5 text-xs font-black text-slate-950">
-            {totalQty}
-          </span>
-          {itemTotal > 0 && (
-            <span className="text-xs font-bold text-emerald-300">• ₹{itemTotal}</span>
-          )}
-        </button>
-      )}
-
       {/* Slide-over Multi-Item Cart & Unified Checkout Drawer */}
       {open && (
         <div
