@@ -187,11 +187,13 @@ export default function Home() {
   }, []);
 
   const isApprovedShop = (shop: any) => {
-    if (shop?.status) {
-      return ["approved", "active", "published", "live", "open"].includes(String(shop.status).toLowerCase().trim());
+    const st = String(shop?.status || "").toLowerCase().trim();
+    if (st) {
+      if (["blacklisted","denied","pending_approval"].includes(st)) return false;
+      if (!["approved","active","live"].includes(st)) return false;
     }
-    if (typeof shop?.isOpen === "boolean") return shop.isOpen;
-    if (typeof shop?.is_open === "boolean") return shop.is_open;
+    if (shop?.blacklisted === true) return false;
+    if (shop?.deleted === true) return false;
     return true;
   };
 

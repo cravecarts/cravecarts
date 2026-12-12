@@ -11,7 +11,7 @@ interface ShopRecord {
   address: string;
   whatsapp?: string;
   photo?: string;
-  status?: "Approved" | "Denied" | "Blacklisted";
+  status?: "pending_approval" | "approved" | "blacklisted" | "Approved" | "Denied" | "Blacklisted";
   isOpen?: boolean;
   isDemo?: boolean;
   items?: { name: string; price: number }[];
@@ -149,7 +149,10 @@ export default function AdminControlPage() {
 
 
       const savedShops = JSON.parse(localStorage.getItem("crave_custom_shops") || "[]");
-      if (Array.isArray(savedShops)) setShops(savedShops);
+      const demoNames = ["Hotel Aakashdeep","Hotel Amardeep","Hotel Sunil","Hotel Saurabh","Hotel Crown Palace","Japla Kirana & Ration Store","Hussainabad Electricals"];
+      const cleaned = Array.isArray(savedShops) ? savedShops.filter((sh:any)=>!demoNames.includes(String(sh?.name||""))) : [];
+      localStorage.setItem("crave_custom_shops", JSON.stringify(cleaned));
+      setShops(cleaned);
 
       const msgs = JSON.parse(localStorage.getItem("crave_user_feedbacks") || "[]");
       if (Array.isArray(msgs)) setMessages(msgs);
@@ -224,7 +227,7 @@ export default function AdminControlPage() {
       address: address.trim(),
       whatsapp: whatsapp.trim(),
       photo: photo.trim(),
-      status: "Approved",
+      status: "pending_approval",
       isOpen: true,
       isDemo: false,
       items: parsedItems,
@@ -248,9 +251,9 @@ export default function AdminControlPage() {
     setTimeout(() => setStatusMsg(""), 3000);
   }
 
-  function updateShopStatus(id: string, nextStatus: "Approved" | "Denied" | "Blacklisted") {
+  function updateShopStatus(id: string, nextStatus: "approved" | "pending_approval" | "blacklisted") {
     const updated = shops.map((s) =>
-      s.id === id ? { ...s, status: nextStatus, isOpen: nextStatus === "Approved" } : s
+      s.id === id ? { ...s, status: nextStatus, isOpen: nextStatus === "approved" ? s.isOpen : s.isOpen } : s
     );
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
@@ -266,7 +269,22 @@ export default function AdminControlPage() {
     const updated = shops.filter((s) => s.id !== id);
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
-    try { syncShopToSheet(updated[0]); } catch {}
+    try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
+  }
+  function topShop(id: string) {
+    const target = shops.find((s) => s.id === id);
+    if (!target) return;
+    const rest = shops.filter((s) => s.id !== id);
+    const updated = [target, ...rest];
+    setShops(updated);
+    localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
+  }
+  function toggleOpen(id: string) {
+    const updated = shops.map((s) => s.id === id ? { ...s, isOpen: !s.isOpen } : s);
+    setShops(updated);
+    localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
   }
 
   function updateOrderStatus(idx: number, nextStatus: "Delivered" | "Cancelled" | "Pending") {
@@ -967,7 +985,7 @@ export default function AdminControlPage() {
                   <p className="font-bold text-white">
                     {s.name}{" "}
                     <span className="ml-1.5 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300">
-                      {s.status || "Approved"}
+                      {String(s.status || "pending_approval")}
                     </span>
                   </p>
                   <p className="text-slate-400">
@@ -977,24 +995,31 @@ export default function AdminControlPage() {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => updateShopStatus(s.id, "Approved")}
+                    onClick={() => toggleOpen(s.id)}
+                    className="rounded-lg bg-slate-800 border border-slate-600 px-2.5 py-1 text-slate-200 font-bold"
+                  >
+                    {s.isOpen ? "Close" : "Open"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateShopStatus(s.id, "approved")}
                     className="rounded-lg bg-emerald-600/20 border border-emerald-500/40 px-2.5 py-1 text-emerald-300 font-bold"
                   >
                     Accept
                   </button>
                   <button
                     type="button"
-                    onClick={() => updateShopStatus(s.id, "Denied")}
-                    className="rounded-lg bg-amber-600/20 border border-amber-500/40 px-2.5 py-1 text-amber-300 font-bold"
+                    onClick={() => updateShopStatus(s.id, s.status === "blacklisted" ? "approved" : "blacklisted")}
+                    className="rounded-lg bg-slate-800 border border-slate-600 px-2.5 py-1 text-slate-300 font-bold"
                   >
-                    Denied
+                    {s.status === "blacklisted" ? "Unblacklist" : "Blacklist"}
                   </button>
                   <button
                     type="button"
-                    onClick={() => updateShopStatus(s.id, "Blacklisted")}
-                    className="rounded-lg bg-slate-800 border border-slate-600 px-2.5 py-1 text-slate-300 font-bold"
+                    onClick={() => topShop(s.id)}
+                    className="rounded-lg bg-cyan-600/20 border border-cyan-500/40 px-2.5 py-1 text-cyan-300 font-bold"
                   >
-                    Blacklist
+                    Top
                   </button>
                   <button
                     type="button"
