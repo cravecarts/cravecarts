@@ -266,9 +266,11 @@ export default function AdminControlPage() {
   }
 
   function removeShop(id: string) {
+    const target = shops.find((s) => s.id === id);
     const updated = shops.filter((s) => s.id !== id);
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    try { if (target) syncShopToSheet({ ...target, status: "deleted", _delete: true }); } catch {}
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
   }
   function topShop(id: string) {
@@ -278,12 +280,15 @@ export default function AdminControlPage() {
     const updated = [target, ...rest];
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    try { syncShopToSheet({ ...target, isTop: true, sortOrder: 0, pinnedAt: Date.now() }); } catch {}
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
   }
   function toggleOpen(id: string) {
     const updated = shops.map((s) => s.id === id ? { ...s, isOpen: !s.isOpen } : s);
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    const changed = updated.find((s) => s.id === id);
+    if (changed) try { syncShopToSheet(changed); } catch {}
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
   }
 
