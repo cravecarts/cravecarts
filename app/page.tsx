@@ -40,6 +40,23 @@ function getDemoShopPhoto(shop: any): string {
 }
 
 
+function normalizeCategory(raw: any): string {
+  const c = String(raw || "").trim().toLowerCase();
+  if (!c) return "Hotels & Food";
+  if (c.includes("kirana") || c.includes("ration")) return "Kirana & Ration";
+  if (c.includes("grocer") || c.includes("dairy")) return "Groceries & Dairy";
+  if (c.includes("hotel") || c.includes("food")) return "Hotels & Food";
+  if (c.includes("sweet")) return "Sweets";
+  if (c.includes("snack") || c.includes("cold")) return "Snacks & Cold Drinks";
+  if (c.includes("meat") || c.includes("fish")) return "Fresh Meat";
+  if (c.includes("medic")) return "Medical";
+  if (c.includes("fruit") || c.includes("veget")) return "Fruits & Vegetables";
+  if (c.includes("baby") || c.includes("otc")) return "OTC Medicines & Baby Care";
+  if (c.includes("puja")) return "Puja Essentials";
+  if (c.includes("hardware") || c.includes("electric")) return "Hardware & Electric Shops";
+  return String(raw).trim();
+}
+
 function isRealAddedShop(shop: any): boolean {
   const id = String(shop?.id || "");
   return (
@@ -144,19 +161,23 @@ export default function Home() {
     const onStorage = (e: StorageEvent) => {
       if (e.key === "crave_custom_shops") setDynamicShops(loadLocal());
     };
+    const onCustom = () => setDynamicShops(loadLocal());
     window.addEventListener("storage", onStorage);
+    window.addEventListener("crave-shops-updated", onCustom);
     return () => {
       cancelled = true;
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("crave-shops-updated", onCustom);
     };
   }, []);
 
   const isApprovedShop = (shop: any) => {
-    const st = String(shop?.status || shop?.isOpen === false ? "Denied" : "Approved").toLowerCase();
     if (shop?.status) {
-      return ["approved", "active", "published", "live"].includes(String(shop.status).toLowerCase());
+      return ["approved", "active", "published", "live", "open"].includes(String(shop.status).toLowerCase().trim());
     }
-    return shop?.is_open !== false;
+    if (typeof shop?.isOpen === "boolean") return shop.isOpen;
+    if (typeof shop?.is_open === "boolean") return shop.is_open;
+    return true;
   };
 
   const normalizedDynamic = dynamicShops
@@ -166,7 +187,7 @@ export default function Home() {
       isDemo: false,
       is_open: s?.isOpen !== false && s?.is_open !== false,
       landmark: s?.address || s?.landmark || s?.location || "Japla, Hussainabad",
-      category: s?.category || "Hotels & Food",
+      category: normalizeCategory(s?.category || "Hotels & Food"),
       menu: Array.isArray(s?.menu) ? s.menu : Array.isArray(s?.items) ? s.items : [],
       items: Array.isArray(s?.items) ? s.items : Array.isArray(s?.menu) ? s.menu : [],
     }));

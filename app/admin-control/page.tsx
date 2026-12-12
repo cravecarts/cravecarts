@@ -232,6 +232,7 @@ export default function AdminControlPage() {
     const updated = [newShop, ...shops];
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
     setName("");
     setAddress("");
     setWhatsapp("");
@@ -250,6 +251,7 @@ export default function AdminControlPage() {
     );
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+    try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
     setStatusMsg(`Shop status updated to ${nextStatus}`);
     setTimeout(() => setStatusMsg(""), 2500);
   }
