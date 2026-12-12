@@ -1,6 +1,6 @@
 import { getAutoItemImage } from "./itemImages";
 
-export const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyZqAMTcRVJOsizs61aFhKCGKE5T96o7zuLhLj3d4saVbm5hySRkXd4dNaPnZg5VsGXkw/exec";
+export const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4uvKNqyMPpkZSZoqbRShJdDibyNnNtCWEC0o75aUygke5AE-gJBCdZIq5tT56UXuRg/exec";
 
 export interface LiveShopItem {
   id: string;
