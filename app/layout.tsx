@@ -2,6 +2,7 @@ import GlobalCartDrawer from "@/components/GlobalCartDrawer";
 import SupabaseShopsBridge from "@/components/SupabaseShopsBridge";
 import ThreeLineMenuDrawer from "@/components/ThreeLineMenuDrawer";
 import RouteThemeSync from "@/components/RouteThemeSync";
+import BottomNavigation from "@/components/BottomNavigation";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
@@ -43,10 +44,11 @@ export default function RootLayout({
         <GlobalCartDrawer />
         <Toaster position="top-center" toastOptions={{ duration: 1200, style: { fontSize: "13px", padding: "8px 14px" } }} />
         <Header />
-        <main className="flex-grow">
+        <main className="flex-grow pb-20 md:pb-0">
           {children}
         </main>
         <Footer />
+        <BottomNavigation />
 
         {/* Service Worker Registration Script */}
         <script
