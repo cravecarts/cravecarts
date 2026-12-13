@@ -1,5 +1,6 @@
 'use client';
 import { syncShopToSheet } from "@/lib/liveShops";
+import { upsertShopRealtime } from "@/lib/realtimeSync";
 import { CATEGORY_ITEM_SUGGESTIONS } from "@/lib/catalogSuggestions";
 import React from "react";
 

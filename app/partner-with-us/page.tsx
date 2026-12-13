@@ -1,5 +1,6 @@
 "use client";
 import { CATEGORY_ITEM_SUGGESTIONS } from "@/lib/catalogSuggestions";
+import { upsertShopRealtime } from "@/lib/realtimeSync";
 import React, { useState } from "react";
 import Link from "next/link";
 import { getAutoItemImage } from "@/lib/itemImages";
