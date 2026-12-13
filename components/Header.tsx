@@ -3,11 +3,78 @@ import { ShoppingBag } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import InstallAppButton from "./InstallAppButton";
-import CustomerProfileChip from "./CustomerProfileChip";
 
 interface HeaderProps {
   cartCount?: number;
   onCartClick?: () => void;
+}
+
+// Mobile Profile Chip for Menu Drawer
+function CustomerProfileChipMobile() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+
+  useEffect(() => {
+    const load = () => {
+      try {
+        const raw = localStorage.getItem("crave_customer_account");
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p?.name) setName(p.name);
+        } else {
+          const saved = JSON.parse(localStorage.getItem("cravecarts_customer_profile") || "null");
+          if (saved?.customerName) setName(saved.customerName);
+        }
+      } catch {}
+    };
+    load();
+    window.addEventListener("storage", load);
+    const t = setInterval(load, 2000);
+    return () => {
+      window.removeEventListener("storage", load);
+      clearInterval(t);
+    };
+  }, []);
+
+  const initial = (name || "Customer").trim().charAt(0).toUpperCase();
+  const label = name ? `Hi, ${name.split(" ")[0]}` : "Account";
+
+  return (
+    <div className="relative mb-2">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center gap-3 rounded-full border border-cyan-400/50 bg-slate-900/80 px-4 py-2.5 text-white hover:border-cyan-300 transition text-left"
+        aria-label="Customer profile"
+      >
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-500 text-slate-950 text-base font-extrabold">
+          {initial}
+        </span>
+        <div className="flex-1 text-left">
+          <p className="font-semibold text-white text-sm">{label}</p>
+          <p className="text-[11px] text-slate-400">Profile &amp; Orders</p>
+        </div>
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-slate-700 bg-slate-950 p-2 shadow-2xl">
+          <Link
+            href="/my-orders"
+            onClick={() => setOpen(false)}
+            className="block rounded-lg px-3 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800"
+          >
+            📦 My Order
+          </Link>
+          <Link
+            href="/account"
+            onClick={() => setOpen(false)}
+            className="block rounded-lg px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800"
+          >
+            👤 My Account
+          </Link>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
@@ -86,13 +153,11 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
           <InstallAppButton />
         </nav>
 
-        {/* Right Side: Mobile Install + My Order + Cart + Hamburger */}
+        {/* Right Side: Mobile Install + Cart + Hamburger */}
         <div className="flex items-center gap-2">
           <div className="md:hidden">
             <InstallAppButton />
           </div>
-
-          <CustomerProfileChip />
 
           <button
             type="button"
@@ -131,6 +196,9 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
       {/* Mobile Dropdown Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden bg-[#0B132B] border-t border-slate-800 px-5 py-4 space-y-3 text-base">
+          {/* Profile / Account at top of menu drawer */}
+          <CustomerProfileChipMobile />
+
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}

@@ -15,17 +15,26 @@ interface AppOption {
 const APPS: AppOption[] = [
   {
     id: "customer",
-    name: "CraveCarts",
-    subtitle: "Customer Food & Grocery Ordering App",
+    name: "1. CraveCarts",
+    subtitle: "Customer Ordering App",
     url: "/",
     role: "customer",
     iconBg: "bg-amber-500/20 text-amber-300 border-amber-500/40",
     iconEmoji: "🍔"
   },
   {
+    id: "services",
+    name: "2. Home Services",
+    subtitle: "Home Service & Provider App",
+    url: "/home-service",
+    role: "service",
+    iconBg: "bg-purple-500/20 text-purple-300 border-purple-500/40",
+    iconEmoji: "🛠️"
+  },
+  {
     id: "delivery",
-    name: "Delivery Partner",
-    subtitle: "Rider & Delivery Partner App",
+    name: "3. Delivery Partner",
+    subtitle: "Delivery Rider App",
     url: "/delivery-partner",
     role: "delivery",
     iconBg: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40",
@@ -33,21 +42,12 @@ const APPS: AppOption[] = [
   },
   {
     id: "store",
-    name: "Store Partner",
-    subtitle: "Shop & Hotel Owner Portal",
+    name: "4. Merchant / Store Partner",
+    subtitle: "Shop & Hotel Owner App",
     url: "/partner",
-    role: "store_partner",
+    role: "store",
     iconBg: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
     iconEmoji: "🏪"
-  },
-  {
-    id: "services",
-    name: "Home Services",
-    subtitle: "Service Provider & Booking App",
-    url: "/home-service",
-    role: "home_services",
-    iconBg: "bg-purple-500/20 text-purple-300 border-purple-500/40",
-    iconEmoji: "🛠️"
   }
 ];
 
@@ -79,11 +79,11 @@ export default function InstallAppButton() {
         console.error("Install prompt error:", err);
       }
     }
+  };
 
-    // Navigate to role-specific url with query param
-    setTimeout(() => {
-      window.location.href = `${app.url}?source=pwa&role=${app.role}`;
-    }, 600);
+  const handleOpenPage = (app: AppOption) => {
+    // Navigate to the app page with role query param
+    window.location.href = `${app.url}?source=pwa&role=${app.role}`;
   };
 
   return (
@@ -97,8 +97,8 @@ export default function InstallAppButton() {
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/80 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative space-y-6 max-h-[85vh] overflow-y-auto my-auto">
             <button
               onClick={() => setIsOpen(false)}
               className="absolute top-5 right-5 text-slate-400 hover:text-white bg-slate-800 p-2 rounded-full transition"
@@ -124,10 +124,10 @@ export default function InstallAppButton() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {APPS.map((app) => (
-                <button
+                <div
                   key={app.id}
                   onClick={() => handleInstallApp(app)}
-                  className="bg-slate-950/90 hover:bg-slate-800/90 border border-slate-800 hover:border-cyan-500/50 rounded-2xl p-4 text-left transition flex flex-col justify-between space-y-3 group shadow-md"
+                  className="bg-slate-950/90 hover:bg-slate-800/90 border border-slate-800 hover:border-cyan-500/50 rounded-2xl p-4 text-left transition flex flex-col justify-between space-y-3 group shadow-md cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-2xl p-2 rounded-xl bg-slate-900 border border-slate-800">
@@ -143,7 +143,15 @@ export default function InstallAppButton() {
                       {app.subtitle}
                     </p>
                   </div>
-                </button>
+                  <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
+                    <button
+                      onClick={() => handleOpenPage(app)}
+                      className="flex-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs py-2 rounded-xl transition"
+                    >
+                      Open Page
+                    </button>
+                  </div>
+                </div>
               ))}
             </div>
 
