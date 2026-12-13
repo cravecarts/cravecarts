@@ -1,5 +1,6 @@
 "use client";
 import HeaderLocationBar from "@/components/HeaderLocationBar";
+import AllServicesTabBar from "@/components/AllServicesTabBar";
 import FoodDiscoveryBar from "@/components/FoodDiscoveryBar";
 import SmartInstallBanner from "@/components/SmartInstallBanner";
 import { fetchSheetApprovedShops } from "@/lib/liveShops";
@@ -263,6 +264,7 @@ export default function Home() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <AllServicesTabBar />
       <div className="max-w-6xl mx-auto px-4 pt-4">
         <HeaderLocationBar />
         <FoodDiscoveryBar />
