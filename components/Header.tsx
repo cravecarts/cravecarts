@@ -65,8 +65,8 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
           <Link href="/" className="text-slate-200 hover:text-cyan-400 transition">
             Home
           </Link>
-          <Link href="/home-service" className="text-cyan-300 hover:text-cyan-200 font-semibold transition">
-            Home Services
+          <Link href="/#cravecarts-all-services-bar" className="text-cyan-300 hover:text-cyan-200 font-semibold transition">
+            All Services
           </Link>
           <Link href="/meat" className="text-slate-200 hover:text-cyan-400 transition">
             Fresh Meat
@@ -139,11 +139,11 @@ export default function Header({ cartCount = 0, onCartClick }: HeaderProps) {
             Home
           </Link>
           <Link
-            href="/home-service"
+            href="/#cravecarts-all-services-bar"
             onClick={() => setMobileMenuOpen(false)}
             className="block py-1.5 text-slate-100 hover:text-cyan-400"
           >
-            Home Services
+            All Services
           </Link>
           <Link
             href="/my-orders"

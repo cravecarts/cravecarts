@@ -11,6 +11,7 @@ import { MapPin, Upload, ShoppingBag, Truck, Store, ArrowLeft } from "lucide-rea
 import Link from "next/link";
 import { toast } from "react-hot-toast";
 import { useRouter, useParams } from "next/navigation";
+import { fetchShopFromSupabase, subscribeShopsRealtime } from "@/lib/realtimeSync";
 const safeN = (val: any) => { const n = Number(val); return Number.isFinite(n) ? n : 0; };
 export default function ShopPage() { return <Suspense fallback={<div>Loading...</div>}><ShopContent /></Suspense>; }
 function ShopContent() {
@@ -24,59 +25,134 @@ function ShopContent() {
 
   useEffect(() => {
     let cancelled = false;
+    let unsub: (() => void) | null = null;
     const resolve = async () => {
       setLoading(true);
-      // local shops
-      let found: any = INITIAL_SHOPS.find((s: any) => String(s.id) === String(id)) || null;
+      // Try to fetch from Supabase first
       try {
-        const saved = JSON.parse(localStorage.getItem("crave_custom_shops") || "[]");
-        if (Array.isArray(saved)) {
-          const local = saved.find((s: any) => String(s.id) === String(id));
-          if (local) found = local;
+        const fromSupabase = await fetchShopFromSupabase(id);
+        if (fromSupabase && !cancelled) {
+          const normalized = {
+            ...fromSupabase,
+            id: String(fromSupabase.id),
+            name: fromSupabase.name || "Partner Shop",
+            category: fromSupabase.category || "Hotels & Food",
+            landmark: fromSupabase.landmark || (fromSupabase as any).address || (fromSupabase as any).location || "Japla, Hussainabad",
+            is_open: fromSupabase.is_open !== false && (fromSupabase as any).isOpen !== false,
+            order_mode: fromSupabase.order_mode || "Menu",
+            phone: fromSupabase.phone || "",
+            menu: Array.isArray(fromSupabase.menu_json) ? fromSupabase.menu_json : Array.isArray((fromSupabase as any).items) ? (fromSupabase as any).items : [],
+            items: Array.isArray((fromSupabase as any).items) ? (fromSupabase as any).items : Array.isArray(fromSupabase.menu_json) ? fromSupabase.menu_json : [],
+          };
+          setShop(normalized);
+          let it: any[] = [];
+          if (Array.isArray(normalized.items) && normalized.items.length) it = normalized.items;
+          else if (Array.isArray(normalized.menu) && normalized.menu.length) it = normalized.menu;
+          else it = INITIAL_MENU_ITEMS.filter((m: any) => String(m.shop_id) === String(id));
+          setItems(it.map((x: any, idx: number) => ({
+            id: String(x.id || `${id}-item-${idx + 1}`),
+            name: String(x.name || "Special Item"),
+            price: safeN(x.price),
+            in_stock: x.in_stock !== false,
+            category: x.category || "",
+          })));
+          setLoading(false);
+          if (cancelled) return;
         }
-      } catch {}
-      // remote approved shops
-      try {
-        const remote = await fetchSheetApprovedShops();
-        const live = (remote || []).map((s: any) => ({ ...s, id: String(s.id) }));
-        const r = live.find((s: any) => String(s.id) === String(id));
-        if (r) found = r;
-      } catch {}
-      if (cancelled) return;
-      if (found) {
-        const normalized = {
-          ...found,
-          id: String(found.id),
-          name: found.name || "Partner Shop",
-          category: found.category || "Hotels & Food",
-          landmark: found.landmark || found.address || found.location || "Japla, Hussainabad",
-          is_open: found.is_open !== false && found.isOpen !== false,
-          order_mode: found.order_mode || "Menu",
-          phone: found.phone || "",
-          menu: Array.isArray(found.menu) ? found.menu : Array.isArray(found.items) ? found.items : [],
-          items: Array.isArray(found.items) ? found.items : Array.isArray(found.menu) ? found.menu : [],
-        };
-        setShop(normalized);
-        // items
-        let it: any[] = [];
-        if (Array.isArray(normalized.items) && normalized.items.length) it = normalized.items;
-        else if (Array.isArray(normalized.menu) && normalized.menu.length) it = normalized.menu;
-        else it = INITIAL_MENU_ITEMS.filter((m: any) => String(m.shop_id) === String(id));
-        setItems(it.map((x: any, idx: number) => ({
-          id: String(x.id || `${id}-item-${idx + 1}`),
-          name: String(x.name || "Special Item"),
-          price: safeN(x.price),
-          in_stock: x.in_stock !== false,
-          category: x.category || "",
-        })));
-      } else {
-        setShop(null);
-        setItems([]);
+      } catch (e) {
+        console.warn("Failed to fetch from Supabase, falling back to localStorage:", e);
       }
-      setLoading(false);
+
+      // Fallback to localStorage if Supabase fetch failed
+      if (!shop) {
+        let found: any = INITIAL_SHOPS.find((s: any) => String(s.id) === String(id)) || null;
+        try {
+          const saved = JSON.parse(localStorage.getItem("crave_custom_shops") || "[]");
+          if (Array.isArray(saved)) {
+            const local = saved.find((s: any) => String(s.id) === String(id));
+            if (local) found = local;
+          }
+        } catch {}
+        // remote approved shops
+        try {
+          const remote = await fetchSheetApprovedShops();
+          const live = (remote || []).map((s: any) => ({ ...s, id: String(s.id) }));
+          const r = live.find((s: any) => String(s.id) === String(id));
+          if (r) found = r;
+        } catch {}
+        if (cancelled) return;
+        if (found) {
+          const normalized = {
+            ...found,
+            id: String(found.id),
+            name: found.name || "Partner Shop",
+            category: found.category || "Hotels & Food",
+            landmark: found.landmark || found.address || found.location || "Japla, Hussainabad",
+            is_open: found.is_open !== false && found.isOpen !== false,
+            order_mode: found.order_mode || "Menu",
+            phone: found.phone || "",
+            menu: Array.isArray(found.menu) ? found.menu : Array.isArray(found.items) ? found.items : [],
+            items: Array.isArray(found.items) ? found.items : Array.isArray(found.menu) ? found.menu : [],
+          };
+          setShop(normalized);
+          let it: any[] = [];
+          if (Array.isArray(normalized.items) && normalized.items.length) it = normalized.items;
+          else if (Array.isArray(normalized.menu) && normalized.menu.length) it = normalized.menu;
+          else it = INITIAL_MENU_ITEMS.filter((m: any) => String(m.shop_id) === String(id));
+          setItems(it.map((x: any, idx: number) => ({
+            id: String(x.id || `${id}-item-${idx + 1}`),
+            name: String(x.name || "Special Item"),
+            price: safeN(x.price),
+            in_stock: x.in_stock !== false,
+            category: x.category || "",
+          })));
+        } else {
+          setShop(null);
+          setItems([]);
+        }
+        setLoading(false);
+      }
     };
     resolve();
-    return () => { cancelled = true; };
+
+    // Also subscribe to real-time updates from Supabase
+    if (id) {
+      unsub = subscribeShopsRealtime((shops) => {
+        if (cancelled) return;
+        const found = shops.find((s: any) => String(s.id) === String(id));
+        if (found) {
+          const normalized = {
+            ...found,
+            id: String(found.id),
+            name: found.name || "Partner Shop",
+            category: found.category || "Hotels & Food",
+            landmark: found.landmark || (found as any).address || (found as any).location || "Japla, Hussainabad",
+            is_open: found.is_open !== false && (found as any).isOpen !== false,
+            order_mode: found.order_mode || "Menu",
+            phone: found.phone || "",
+            menu: Array.isArray(found.menu_json) ? found.menu_json : Array.isArray((found as any).items) ? (found as any).items : [],
+            items: Array.isArray((found as any).items) ? (found as any).items : Array.isArray(found.menu_json) ? found.menu_json : [],
+          };
+          setShop(normalized);
+          let it: any[] = [];
+          if (Array.isArray(normalized.items) && normalized.items.length) it = normalized.items;
+          else if (Array.isArray(normalized.menu) && normalized.menu.length) it = normalized.menu;
+          else it = INITIAL_MENU_ITEMS.filter((m: any) => String(m.shop_id) === String(id));
+          setItems(it.map((x: any, idx: number) => ({
+            id: String(x.id || `${id}-item-${idx + 1}`),
+            name: String(x.name || "Special Item"),
+            price: safeN(x.price),
+            in_stock: x.in_stock !== false,
+            category: x.category || "",
+          })));
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      if (unsub) unsub();
+    };
   }, [id]);
 
   // Cart & Checkout state

@@ -10,6 +10,17 @@ export interface SyncedShop {
   is_pure_veg?: boolean;
   menu_json?: unknown[];
   updated_at?: string;
+  owner_name?: string;
+  landmark?: string;
+  pin_code?: string;
+  is_open?: boolean;
+  order_mode?: 'Menu' | 'KiranaList';
+  completed_orders_count?: number;
+  free_trial_limit?: number;
+  is_active?: boolean;
+  pin?: string;
+  created_at?: string;
+  thank_you_message?: string;
 }
 
 export interface SyncedChatMessage {
@@ -41,6 +52,10 @@ export function writeCachedShops(shops: SyncedShop[]): void {
   } catch {}
 }
 
+/**
+ * Upsert a shop to Supabase shops table directly
+ * This is the new primary method for shop creation/editing
+ */
 export async function upsertShopRealtime(shop: SyncedShop): Promise<void> {
   const payload: SyncedShop = {
     ...shop,
@@ -48,18 +63,28 @@ export async function upsertShopRealtime(shop: SyncedShop): Promise<void> {
     updated_at: new Date().toISOString()
   };
 
+  // Update local cache immediately for responsive UI
   const current = readCachedShops();
   const idx = current.findIndex((s) => s.id === payload.id);
   const next = idx >= 0 ? current.map((s, i) => (i === idx ? payload : s)) : [payload, ...current];
   writeCachedShops(next);
 
+  // Sync to Supabase
   const sb = getSupabaseClient();
   if (sb) {
-    await sb.from("shops").upsert(payload, { onConflict: "id" });
+    const { error } = await sb.from("shops").upsert(payload, { onConflict: "id" });
+    if (error) {
+      console.error("Failed to upsert shop to Supabase:", error);
+    }
   }
 }
 
+/**
+ * Subscribe to real-time shops updates from Supabase
+ * This replaces localStorage-only approach with cross-device real-time sync
+ */
 export function subscribeShopsRealtime(onChange: (shops: SyncedShop[]) => void): () => void {
+  // Initialize with cached data immediately
   onChange(readCachedShops());
 
   const onLocal = () => onChange(readCachedShops());
@@ -71,6 +96,7 @@ export function subscribeShopsRealtime(onChange: (shops: SyncedShop[]) => void):
   let channel: ReturnType<NonNullable<typeof sb>["channel"]> | null = null;
 
   if (sb) {
+    // Initial fetch from Supabase
     sb.from("shops")
       .select("*")
       .order("updated_at", { ascending: false })
@@ -81,19 +107,24 @@ export function subscribeShopsRealtime(onChange: (shops: SyncedShop[]) => void):
         }
       });
 
+    // Subscribe to real-time postgres_changes
     channel = sb
       .channel("cravecarts-shops-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "shops" }, () => {
-        sb.from("shops")
-          .select("*")
-          .order("updated_at", { ascending: false })
-          .then(({ data }) => {
-            if (Array.isArray(data)) {
-              writeCachedShops(data as SyncedShop[]);
-              onChange(data as SyncedShop[]);
-            }
-          });
-      })
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "shops" },
+        () => {
+          sb.from("shops")
+            .select("*")
+            .order("updated_at", { ascending: false })
+            .then(({ data }) => {
+              if (Array.isArray(data)) {
+                writeCachedShops(data as SyncedShop[]);
+                onChange(data as SyncedShop[]);
+              }
+            });
+        }
+      )
       .subscribe();
   }
 
@@ -107,6 +138,9 @@ export function subscribeShopsRealtime(onChange: (shops: SyncedShop[]) => void):
   };
 }
 
+/**
+ * Send a chat message to Supabase order_messages table
+ */
 export async function sendChatMessageRealtime(msg: SyncedChatMessage): Promise<void> {
   const key = `cravecarts_chat_${msg.order_id}`;
   if (typeof window !== "undefined") {
@@ -123,10 +157,16 @@ export async function sendChatMessageRealtime(msg: SyncedChatMessage): Promise<v
 
   const sb = getSupabaseClient();
   if (sb) {
-    await sb.from("order_messages").upsert(msg, { onConflict: "id" });
+    const { error } = await sb.from("order_messages").upsert(msg, { onConflict: "id" });
+    if (error) {
+      console.error("Failed to send chat message:", error);
+    }
   }
 }
 
+/**
+ * Subscribe to real-time order chat messages from Supabase
+ */
 export function subscribeOrderChatRealtime(
   orderId: string,
   onMessages: (msgs: SyncedChatMessage[]) => void
@@ -144,6 +184,7 @@ export function subscribeOrderChatRealtime(
     }
   };
 
+  // Initialize with local cache
   onMessages(readLocal());
 
   const onLocal = () => onMessages(readLocal());
@@ -155,6 +196,7 @@ export function subscribeOrderChatRealtime(
   let channel: ReturnType<NonNullable<typeof sb>["channel"]> | null = null;
 
   if (sb) {
+    // Initial fetch from Supabase
     sb.from("order_messages")
       .select("*")
       .eq("order_id", orderId)
@@ -168,6 +210,7 @@ export function subscribeOrderChatRealtime(
         }
       });
 
+    // Subscribe to real-time INSERT events
     channel = sb
       .channel(`cravecarts-chat-${orderId}`)
       .on(
@@ -197,4 +240,66 @@ export function subscribeOrderChatRealtime(
       sb.removeChannel(channel);
     }
   };
+}
+
+/**
+ * Fetch all shops directly from Supabase (for SSR or initial load)
+ */
+export async function fetchShopsFromSupabase(): Promise<SyncedShop[]> {
+  const sb = getSupabaseClient();
+  if (!sb) return [];
+
+  const { data, error } = await sb
+    .from("shops")
+    .select("*")
+    .order("updated_at", { ascending: false });
+
+  if (error) {
+    console.error("Failed to fetch shops from Supabase:", error);
+    return [];
+  }
+
+  return (data as SyncedShop[]) || [];
+}
+
+/**
+ * Fetch a single shop by ID from Supabase
+ */
+export async function fetchShopFromSupabase(id: string): Promise<SyncedShop | null> {
+  const sb = getSupabaseClient();
+  if (!sb) return null;
+
+  const { data, error } = await sb
+    .from("shops")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error) {
+    console.error("Failed to fetch shop from Supabase:", error);
+    return null;
+  }
+
+  return data as SyncedShop;
+}
+
+/**
+ * Fetch chat messages for an order from Supabase
+ */
+export async function fetchChatMessagesFromSupabase(orderId: string): Promise<SyncedChatMessage[]> {
+  const sb = getSupabaseClient();
+  if (!sb) return [];
+
+  const { data, error } = await sb
+    .from("order_messages")
+    .select("*")
+    .eq("order_id", orderId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Failed to fetch chat messages from Supabase:", error);
+    return [];
+  }
+
+  return (data as SyncedChatMessage[]) || [];
 }

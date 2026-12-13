@@ -1,6 +1,6 @@
 "use client";
 import { syncShopToSheet } from "@/lib/liveShops";
-import { upsertShopRealtime } from "@/lib/realtimeSync";
+import { upsertShopRealtime, subscribeShopsRealtime } from "@/lib/realtimeSync";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CATEGORY_ITEM_SUGGESTIONS } from "@/lib/catalogSuggestions";
@@ -175,6 +175,19 @@ export default function AdminControlPage() {
     } catch {}
   }, []);
 
+  // Subscribe to real-time shops updates from Supabase
+  useEffect(() => {
+    if (!authorized) return;
+    const unsub = subscribeShopsRealtime((shops) => {
+      // Filter out demo shops and update local state
+      const demoNames = ["Hotel Aakashdeep","Hotel Amardeep","Hotel Sunil","Hotel Saurabh","Hotel Crown Palace","Japla Kirana & Ration Store","Hussainabad Electricals"];
+      const cleaned = shops.filter((sh: any) => !demoNames.includes(String(sh?.name || ""))) as any[];
+      setShops(cleaned);
+      localStorage.setItem("crave_custom_shops", JSON.stringify(cleaned));
+    });
+    return () => unsub();
+  }, [authorized]);
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     const cleanId = email.trim().toLowerCase();
@@ -205,7 +218,7 @@ export default function AdminControlPage() {
     setError("Access Denied: Galat User ID ya Password!");
   }
 
-  function handleAddShop(e: React.FormEvent) {
+  async function handleAddShop(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || !address.trim()) return;
 
@@ -237,6 +250,11 @@ export default function AdminControlPage() {
     const updated = [newShop, ...shops];
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
+
+    // Also upsert to Supabase for real-time cross-device sync
+    try {
+      await upsertShopRealtime(newShop as any);
+    } catch {}
     try { syncShopToSheet(updated[0]); } catch {}
     syncShopToSheet(newShop);
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
@@ -252,29 +270,42 @@ export default function AdminControlPage() {
     setTimeout(() => setStatusMsg(""), 3000);
   }
 
-  function updateShopStatus(id: string, nextStatus: "approved" | "pending_approval" | "blacklisted") {
+  async function updateShopStatus(id: string, nextStatus: "approved" | "pending_approval" | "blacklisted") {
     const updated = shops.map((s) =>
       s.id === id ? { ...s, status: nextStatus, isOpen: nextStatus === "approved" ? s.isOpen : s.isOpen } : s
     );
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
-    try { syncShopToSheet(updated[0]); } catch {}
+
+    // Also upsert to Supabase for real-time cross-device sync
     const changed = updated.find((s: any) => s.id === id);
-    if (changed) syncShopToSheet(changed);
+    if (changed) {
+      try {
+        await upsertShopRealtime(changed as any);
+      } catch {}
+      try { syncShopToSheet(changed); } catch {}
+    }
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
     setStatusMsg(`Shop status updated to ${nextStatus}`);
     setTimeout(() => setStatusMsg(""), 2500);
   }
 
-  function removeShop(id: string) {
+  async function removeShop(id: string) {
     const target = shops.find((s) => s.id === id);
     const updated = shops.filter((s) => s.id !== id);
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
     try { if (target) syncShopToSheet({ ...target, status: "deleted", _delete: true }); } catch {}
+
+    // Also upsert to Supabase for real-time cross-device sync
+    if (target) {
+      try {
+        await upsertShopRealtime({ ...target, status: "deleted", _delete: true } as any);
+      } catch {}
+    }
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
   }
-  function topShop(id: string) {
+  async function topShop(id: string) {
     const target = shops.find((s) => s.id === id);
     if (!target) return;
     const rest = shops.filter((s) => s.id !== id);
@@ -282,14 +313,25 @@ export default function AdminControlPage() {
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
     try { syncShopToSheet({ ...target, isTop: true, sortOrder: 0, pinnedAt: Date.now() }); } catch {}
+
+    // Also upsert to Supabase for real-time cross-device sync
+    try {
+      await upsertShopRealtime({ ...target, isTop: true, sortOrder: 0, pinnedAt: Date.now() } as any);
+    } catch {}
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
   }
-  function toggleOpen(id: string) {
+  async function toggleOpen(id: string) {
     const updated = shops.map((s) => s.id === id ? { ...s, isOpen: !s.isOpen } : s);
     setShops(updated);
     localStorage.setItem("crave_custom_shops", JSON.stringify(updated));
     const changed = updated.find((s) => s.id === id);
-    if (changed) try { syncShopToSheet(changed); } catch {}
+    if (changed) {
+      try { syncShopToSheet(changed); } catch {}
+      // Also upsert to Supabase for real-time cross-device sync
+      try {
+        await upsertShopRealtime(changed as any);
+      } catch {}
+    }
     try { window.dispatchEvent(new CustomEvent("crave-shops-updated")); } catch {}
   }
 

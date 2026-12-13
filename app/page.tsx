@@ -3,7 +3,7 @@ import HeaderLocationBar from "@/components/HeaderLocationBar";
 import AllServicesTabBar from "@/components/AllServicesTabBar";
 import FoodDiscoveryBar from "@/components/FoodDiscoveryBar";
 import SmartInstallBanner from "@/components/SmartInstallBanner";
-import { fetchSheetApprovedShops } from "@/lib/liveShops";
+import { subscribeShopsRealtime } from "@/lib/realtimeSync";
 
 import { useState, useEffect  } from 'react';
 import { INITIAL_SHOPS, INITIAL_MENU_ITEMS } from '@/lib/mockStore';
@@ -119,101 +119,12 @@ export default function Home() {
     return () => window.removeEventListener("crave-veg-filter", handler);
   }, []);
 
-  // Load published/approved shops from admin (localStorage) + Google Sheet sync
+  // Load shops from Supabase with real-time sync
   useEffect(() => {
-    let cancelled = false;
-    const loadLocal = () => {
-      try {
-        const saved = JSON.parse(localStorage.getItem("crave_custom_shops") || "[]");
-        if (Array.isArray(saved)) return saved;
-      } catch {}
-      return [];
-    };
-    const normalizeName = (s: any) => String(s?.name || "").trim().toLowerCase().replace(/\s+/g, " ");
-    const merge = (local: any[], remote: any[]) => {
-      const byKey = new Map<string, any>();
-      // remote first so remote wins
-      [...remote, ...local].forEach((s) => {
-        if (!s) return;
-        const key = String(s?.id || "").trim() || ("name:" + normalizeName(s));
-        const nameKey = "name:" + normalizeName(s);
-        if (byKey.has(key) || byKey.has(nameKey)) return;
-        byKey.set(key, s);
-        byKey.set(nameKey, s);
-      });
-      const seen = new Set<string>();
-      const out: any[] = [];
-      byKey.forEach((s, k) => {
-        if (seen.has(k)) return;
-        // only emit primary entries (id or name key first occurrence)
-        out.push(s);
-      });
-      // dedupe out by reference
-      const uniq = Array.from(new Set(out));
-      return uniq;
-    };
-    setDynamicShops(loadLocal());
-    fetchSheetApprovedShops()
-      .then((remote) => {
-        if (cancelled) return;
-        const live = (remote || []).map((s: any) => ({
-          ...s,
-          isDemo: false,
-          is_open: s?.isOpen !== false,
-          landmark: s?.address || s?.landmark || "Japla, Hussainabad",
-          phone: s?.phone || "",
-          pin_code: "822116",
-          owner_name: s?.name || "",
-          order_mode: "Menu",
-          completed_orders_count: 0,
-          free_trial_limit: 0,
-          is_active: true,
-          menu: Array.isArray(s?.items) ? s.items : [],
-          items: Array.isArray(s?.items) ? s.items : [],
-        }));
-        setDynamicShops((prev) => merge(prev, live));
-      })
-      .catch(() => {});
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === "crave_custom_shops") setDynamicShops(loadLocal());
-    };
-    const onCustom = () => setDynamicShops(loadLocal());
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("crave-shops-updated", onCustom);
-    const refreshRemote = () => {
-      fetchSheetApprovedShops()
-        .then((remote) => {
-          if (cancelled) return;
-          const live = (remote || []).map((s: any) => ({
-            ...s,
-            isDemo: false,
-            is_open: s?.isOpen !== false,
-            landmark: s?.address || s?.landmark || "Japla, Hussainabad",
-            phone: s?.phone || "",
-            pin_code: "822116",
-            owner_name: "",
-            order_mode: "Menu",
-            completed_orders_count: 0,
-            free_trial_limit: 0,
-            is_active: true,
-            menu: Array.isArray(s?.items) ? s.items : [],
-            items: Array.isArray(s?.items) ? s.items : [],
-          }));
-          setDynamicShops((prev) => merge(prev, live));
-        })
-        .catch(() => {});
-    };
-    const onFocus = () => refreshRemote();
-    const onVisibility = () => { if (document.visibilityState === "visible") refreshRemote(); };
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("crave-shops-updated", onCustom);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
+    const unsub = subscribeShopsRealtime((shops) => {
+      setDynamicShops(shops);
+    });
+    return () => unsub();
   }, []);
 
   const isApprovedShop = (shop: any) => {
