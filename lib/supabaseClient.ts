@@ -1,8 +1,26 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key';
+let cachedClient: SupabaseClient | null = null;
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export function getSupabaseClient(): SupabaseClient | null {
+  if (typeof window === "undefined" && !process.env.NEXT_PUBLIC_SUPABASE_URL) {
+    return null;
+  }
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+  if (!url || !anonKey) return null;
 
-export const IS_DEMO_MODE = !process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL.includes('placeholder');
+  if (!cachedClient) {
+    cachedClient = createClient(url, anonKey, {
+      realtime: { params: { eventsPerSecond: 10 } }
+    });
+  }
+  return cachedClient;
+}
+
+const fallbackUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://cmxcfbbcocqavgkuacop.supabase.co";
+const fallbackKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_9BZFw0qlzAKGyDWP197Wdg_sM2S6g0o";
+
+export const supabase: SupabaseClient = createClient(fallbackUrl, fallbackKey, {
+  realtime: { params: { eventsPerSecond: 10 } }
+});

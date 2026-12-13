@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { sendChatMessageRealtime, subscribeOrderChatRealtime, SyncedChatMessage } from "@/lib/realtimeSync";
 import { useParams } from "next/navigation";
 
 interface ChatMsg {
@@ -48,52 +49,43 @@ export default function OrderChatAndActions({
   const [tgStatus, setTgStatus] = useState("");
 
   useEffect(() => {
-    setActiveRole(defaultRole);
-  }, [defaultRole]);
+    return subscribeOrderChatRealtime(orderId, (rows: SyncedChatMessage[]) => {
+      setMessages(
+        rows.map((r) => ({
+          id: r.id,
+          sender: r.sender,
+          text: r.text,
+          time: new Date(r.created_at || Date.now()).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit"
+          })
+        }))
+      );
+    });
+  }, [orderId]);
 
-  useEffect(() => {
-    const readMsgs = () => {
-      try {
-        const raw = localStorage.getItem(storageKey);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) setMessages(parsed);
-        }
-      } catch {}
-    };
-    readMsgs();
-    const onStorage = (e: StorageEvent) => {
-      if (!e.key || e.key === storageKey) readMsgs();
-    };
-    const onCustom = () => readMsgs();
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("cravecarts_chat_updated", onCustom);
-    const timer = setInterval(readMsgs, 1200);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("cravecarts_chat_updated", onCustom);
-      clearInterval(timer);
-    };
-  }, [storageKey]);
-
-  const sendMessage = (textToSend: string) => {
+  const sendMessage = async (textToSend: string) => {
     const clean = textToSend.trim();
     if (!clean) return;
-    const next: ChatMsg[] = [
-      ...messages,
+    const nowIso = new Date().toISOString();
+    const msgObj: SyncedChatMessage = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      order_id: orderId,
+      sender: activeRole,
+      text: clean,
+      created_at: nowIso
+    };
+    setMessages((prev) => [
+      ...prev,
       {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        sender: activeRole,
-        text: clean,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        id: msgObj.id,
+        sender: msgObj.sender,
+        text: msgObj.text,
+        time: new Date(nowIso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       }
-    ];
-    setMessages(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      window.dispatchEvent(new Event("cravecarts_chat_updated"));
-    } catch {}
+    ]);
     setDraft("");
+    await sendChatMessageRealtime(msgObj);
   };
 
   const handleTelegramBotShare = async () => {
