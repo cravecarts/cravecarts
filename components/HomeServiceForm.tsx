@@ -14,11 +14,11 @@ export default function HomeServiceForm({ type }: { type: 'Plumber' | 'Electrici
   };
 
   return (
-    <div className="bg-white p-4 rounded-xl shadow-sm space-y-3">
-      <h3 className="font-bold">Book {type}</h3>
-      <input value={issue} onChange={(e) => setIssue(e.target.value)} placeholder="Quick issue description" className="w-full border p-2 rounded" />
-      <button onClick={submit} className="w-full bg-cyan-600 text-white py-2 rounded">Submit Request</button>
-      {msg && <p className="text-sm font-semibold">{msg}</p>}
+    <div className="bg-slate-900 dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-800 space-y-3">
+      <h3 className="font-bold text-white dark:text-white">Book {type}</h3>
+      <input value={issue} onChange={(e) => setIssue(e.target.value)} placeholder="Quick issue description" className="w-full border border-slate-700 bg-slate-800 p-2 rounded text-white dark:text-white" />
+      <button onClick={submit} className="w-full bg-cyan-600 hover:bg-cyan-700 text-white py-2 rounded font-semibold transition-colors">Submit Request</button>
+      {msg && <p className="text-sm font-semibold text-green-400">{msg}</p>}
     </div>
   );
 }

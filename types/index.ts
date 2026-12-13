@@ -57,6 +57,7 @@ export interface Order {
   rider_phone?: string;
   delivery_lat?: number;
   delivery_lng?: number;
+  pinned_address?: string;
   created_at: string;
 }
 
@@ -106,4 +107,27 @@ export interface SavedAddress {
 
 export interface ShopExt extends Shop {
   thank_you_message?: string;
+}
+
+export interface ServiceBooking {
+  id: string;
+  customer_name: string;
+  customer_phone: string;
+  service_type: 'Electrician' | 'Plumber' | 'AC repair' | 'Washing machine repair' | 'Compounder' | 'Nurse' | 'Doctor';
+  issue: string;
+  address?: string;
+  landmark?: string;
+  pin_code: string;
+  pinned_lat?: number;
+  pinned_lng?: number;
+  pinned_address?: string;
+  maps_url?: string;
+  provider_id?: string;
+  provider_name?: string;
+  provider_phone?: string;
+  status: 'pending' | 'accepted' | 'started' | 'picked_up' | 'completed' | 'delivered' | 'cancelled' | 'denied';
+  visiting_fee: number;
+  preferred_slot?: string;
+  created_at: string;
+  updated_at: string;
 }

@@ -257,3 +257,52 @@ create table if not exists approval_tokens (
   used boolean default false,
   created_at timestamp with time zone default now()
 );
+
+-- SERVICE_BOOKINGS TABLE (for Home Services)
+create table if not exists service_bookings (
+  id uuid default uuid_generate_v4() primary key,
+  customer_name text not null,
+  customer_phone text not null,
+  service_type text not null check (service_type in ('Electrician', 'Plumber', 'AC repair', 'Washing machine repair', 'Compounder', 'Nurse', 'Doctor')),
+  issue text,
+  address text,
+  landmark text,
+  pin_code text default '822116',
+  pinned_lat decimal,
+  pinned_lng decimal,
+  pinned_address text,
+  maps_url text,
+  provider_id uuid references profiles(id),
+  provider_name text,
+  provider_phone text,
+  status text default 'pending' check (status in ('pending', 'accepted', 'started', 'picked_up', 'completed', 'delivered', 'cancelled', 'denied')),
+  visiting_fee decimal default 199,
+  preferred_slot text,
+  created_at timestamp with time zone default now(),
+  updated_at timestamp with time zone default now()
+);
+
+-- Index for real-time queries
+create index if not exists idx_service_bookings_status on service_bookings(status);
+create index if not exists idx_service_bookings_provider on service_bookings(provider_id);
+create index if not exists idx_service_bookings_customer_phone on service_bookings(customer_phone);
+
+-- RLS for service_bookings
+alter table service_bookings enable row level security;
+create policy "Public service_bookings select" on service_bookings for select using (true);
+create policy "Public service_bookings insert" on service_bookings for insert with check (true);
+create policy "Public service_bookings update" on service_bookings for update using (true);
+
+-- Trigger for updated_at on service_bookings
+create or replace function handle_service_booking_updated()
+returns trigger as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists tr_service_bookings_updated on service_bookings;
+create trigger tr_service_bookings_updated
+before update on service_bookings
+for each row execute function handle_service_booking_updated();
