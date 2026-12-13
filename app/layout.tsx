@@ -1,4 +1,5 @@
 import GlobalCartDrawer from "@/components/GlobalCartDrawer";
+import SupabaseShopsBridge from "@/components/SupabaseShopsBridge";
 import ThreeLineMenuDrawer from "@/components/ThreeLineMenuDrawer";
 import RouteThemeSync from "@/components/RouteThemeSync";
 import type { Metadata, Viewport } from "next";
@@ -36,6 +37,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className={`${inter.className} min-h-screen flex flex-col`}>
+        <SupabaseShopsBridge />
         <RouteThemeSync />
         <ThreeLineMenuDrawer />
         <GlobalCartDrawer />
