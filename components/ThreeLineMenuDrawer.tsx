@@ -202,6 +202,40 @@ export default function ThreeLineMenuDrawer() {
                 className="rounded-2xl bg-white border-2 border-emerald-500 p-4 space-y-2.5 shadow-lg"
               >
                 <div className="flex items-center justify-between">
+            <div id="cravecarts-slide-nav" className="mb-3 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+              <div className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-100">
+                Quick Navigation
+              </div>
+              <a href="/" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900 border-b border-slate-100 active:bg-slate-100">
+                <span>🏠 Home</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/home-service" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900 border-b border-slate-100 active:bg-slate-100">
+                <span>🛠️ Home Services</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/meat" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900 border-b border-slate-100 active:bg-slate-100">
+                <span>🍗 Fresh Meat &amp; Fish</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/my-orders" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900 border-b border-slate-100 active:bg-slate-100">
+                <span>📦 My Orders</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/partner-with-us" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900 border-b border-slate-100 active:bg-slate-100">
+                <span>🤝 Partner with Us</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/delivery" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900 border-b border-slate-100 active:bg-slate-100">
+                <span>🛵 Delivery Agency</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/partner" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900 active:bg-slate-100">
+                <span>🏪 Shop Login</span>
+                <span className="text-slate-400">›</span>
+              </a>
+            </div>
+
                   <h4 className="text-sm font-extrabold text-slate-900">📞 Contact Us</h4>
                   <button
                     type="button"
