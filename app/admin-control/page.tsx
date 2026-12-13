@@ -428,7 +428,42 @@ export default function AdminControlPage() {
           onSubmit={handleLogin}
           className="w-full max-w-md rounded-3xl border border-cyan-500/40 bg-slate-900 p-6 text-white space-y-4 shadow-2xl"
         >
-          <div className="space-y-1">
+          
+            <div id="cravecarts-slide-nav" className="mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Quick Navigation
+              </div>
+              <a href="/" className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900 active:bg-slate-100">
+                <span>🏠 Home</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/home-service" className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900 active:bg-slate-100">
+                <span>🛠️ Home Services</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/meat" className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900 active:bg-slate-100">
+                <span>🍗 Fresh Meat &amp; Fish</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/my-orders" className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900 active:bg-slate-100">
+                <span>📦 My Orders</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/partner-with-us" className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900 active:bg-slate-100">
+                <span>🤝 Partner with Us</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/delivery" className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900 active:bg-slate-100">
+                <span>🛵 Delivery Agency</span>
+                <span className="text-slate-400">›</span>
+              </a>
+              <a href="/partner" className="flex items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900 active:bg-slate-100">
+                <span>🏪 Shop Login</span>
+                <span className="text-slate-400">›</span>
+              </a>
+            </div>
+
+            <div className="space-y-1">
             <span className="inline-block rounded-full bg-cyan-500/15 border border-cyan-500/40 px-3 py-1 text-[11px] font-bold text-cyan-300">
               ?? Restricted Admin Access
             </span>
