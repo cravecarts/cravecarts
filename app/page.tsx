@@ -140,15 +140,26 @@ export default function Home() {
 
   const normalizedDynamic = dynamicShops
     .filter((s) => isApprovedShop(s))
-    .map((s: any) => ({
-      ...s,
-      isDemo: false,
-      is_open: s?.isOpen !== false && s?.is_open !== false,
-      landmark: s?.address || s?.landmark || s?.location || "Japla, Hussainabad",
-      category: normalizeCategory(s?.category || "Hotels & Food"),
-      menu: Array.isArray(s?.menu) ? s.menu : Array.isArray(s?.items) ? s.items : [],
-      items: Array.isArray(s?.items) ? s.items : Array.isArray(s?.menu) ? s.menu : [],
-    }));
+    .map((s: any) => {
+      // Auto-clear expired pins in real time
+      let pinnedRank = s?.pinned_rank;
+      let pinExpiresAt = s?.pin_expires_at;
+      if (pinExpiresAt && new Date(pinExpiresAt) <= new Date()) {
+        pinnedRank = null;
+        pinExpiresAt = null;
+      }
+      return {
+        ...s,
+        pinned_rank: pinnedRank,
+        pin_expires_at: pinExpiresAt,
+        isDemo: false,
+        is_open: s?.isOpen !== false && s?.is_open !== false,
+        landmark: s?.address || s?.landmark || s?.location || "Japla, Hussainabad",
+        category: normalizeCategory(s?.category || "Hotels & Food"),
+        menu: Array.isArray(s?.menu) ? s.menu : Array.isArray(s?.items) ? s.items : [],
+        items: Array.isArray(s?.items) ? s.items : Array.isArray(s?.menu) ? s.menu : [],
+      };
+    });
 
   const nonVegCategories = ["Meat", "Fish", "Eggs", "Fresh Meat", "Mutton"];
   const allShopsRaw = (pureVegOnly
@@ -157,9 +168,15 @@ export default function Home() {
 
   const allShops = allShopsRaw.map((s: any) => ({ ...s, isDemo: false }));
 
-  const orderedShops = [...allShops].reverse();
+  // Strict sorting: Pinned rank #1 first, #2 second, followed by others
+  const sortedShops = [...allShops].sort((a: any, b: any) => {
+    const rankA = (a.pinned_rank && (!a.pin_expires_at || new Date(a.pin_expires_at) > new Date())) ? a.pinned_rank : 999;
+    const rankB = (b.pinned_rank && (!b.pin_expires_at || new Date(b.pin_expires_at) > new Date())) ? b.pinned_rank : 999;
+    if (rankA !== rankB) return rankA - rankB;
+    return 0;
+  });
 
-  const baseShops = orderedShops;
+  const baseShops = sortedShops;
   const filteredShops = selectedCategory === 'All'
     ? baseShops
     : baseShops.filter((s: any) => s.category === selectedCategory).filter((shop: any) => {
@@ -276,6 +293,11 @@ export default function Home() {
                     <span className="absolute top-2.5 left-2.5 rounded-md bg-blue-600/95 px-2 py-0.5 text-[10px] font-extrabold text-white shadow">
                       {shop.category || "Featured"}
                     </span>
+                    {shop.pinned_rank && (!shop.pin_expires_at || new Date(shop.pin_expires_at) > new Date()) && (
+                      <span className="absolute top-2.5 right-2.5 rounded-md bg-cyan-500 text-slate-950 px-2 py-0.5 text-[10px] font-extrabold shadow-lg">
+                        ⭐ Pinned #{shop.pinned_rank}
+                      </span>
+                    )}
                     <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-extrabold text-white shadow">
                       <span>★</span>
                       <span>4.3</span>

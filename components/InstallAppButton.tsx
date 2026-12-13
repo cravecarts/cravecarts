@@ -1,65 +1,161 @@
 "use client";
-
 import React, { useState, useEffect } from "react";
-import { Download } from "lucide-react";
+import { Download, Smartphone, X, CheckCircle, ExternalLink } from "lucide-react";
 
-export default function InstallAppButton({ className = "" }: { className?: string }) {
+interface AppOption {
+  id: string;
+  name: string;
+  subtitle: string;
+  url: string;
+  role: string;
+  iconBg: string;
+  iconEmoji: string;
+}
+
+const APPS: AppOption[] = [
+  {
+    id: "customer",
+    name: "CraveCarts",
+    subtitle: "Customer Food & Grocery Ordering App",
+    url: "/",
+    role: "customer",
+    iconBg: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+    iconEmoji: "🍔"
+  },
+  {
+    id: "delivery",
+    name: "Delivery Partner",
+    subtitle: "Rider & Delivery Partner App",
+    url: "/delivery-partner",
+    role: "delivery",
+    iconBg: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40",
+    iconEmoji: "🛵"
+  },
+  {
+    id: "store",
+    name: "Store Partner",
+    subtitle: "Shop & Hotel Owner Portal",
+    url: "/partner",
+    role: "store_partner",
+    iconBg: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+    iconEmoji: "🏪"
+  },
+  {
+    id: "services",
+    name: "Home Services",
+    subtitle: "Service Provider & Booking App",
+    url: "/home-service",
+    role: "home_services",
+    iconBg: "bg-purple-500/20 text-purple-300 border-purple-500/40",
+    iconEmoji: "🛠️"
+  }
+];
+
+export default function InstallAppButton() {
+  const [isOpen, setIsOpen] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [installed, setInstalled] = useState(false);
-  const [hint, setHint] = useState("");
+  const [installSuccess, setInstallSuccess] = useState<string | null>(null);
 
   useEffect(() => {
-    if (window.matchMedia("(display-mode: standalone)").matches) {
-      setInstalled(true);
-      return;
-    }
-    const onBeforeInstall = (e: any) => {
+    const handler = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e);
     };
-    const onInstalled = () => {
-      setInstalled(true);
-      setDeferredPrompt(null);
-    };
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
-  if (installed) return null;
-
-  const handleInstall = async () => {
+  const handleInstallApp = async (app: AppOption) => {
+    // If native prompt is available, trigger it with role query param
     if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const res = await deferredPrompt.userChoice;
-      if (res && res.outcome === "accepted") {
-        setInstalled(true);
+      try {
+        deferredPrompt.prompt();
+        const choiceResult = await deferredPrompt.userChoice;
+        if (choiceResult.outcome === "accepted") {
+          setInstallSuccess(`Successfully installed ${app.name}!`);
+        }
+        setDeferredPrompt(null);
+      } catch (err) {
+        console.error("Install prompt error:", err);
       }
-      setDeferredPrompt(null);
-      return;
     }
-    setHint("Tap browser menu (⋮) → 'Add to Home screen' or 'Install app'");
-    setTimeout(() => setHint(""), 5000);
+
+    // Navigate to role-specific url with query param
+    setTimeout(() => {
+      window.location.href = `${app.url}?source=pwa&role=${app.role}`;
+    }, 600);
   };
 
   return (
-    <div className={`relative inline-block ${className}`}>
+    <>
       <button
-        type="button"
-        onClick={handleInstall}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/50 bg-emerald-950/70 px-3 py-2 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500 hover:text-slate-950 transition-colors"
+        onClick={() => setIsOpen(true)}
+        className="bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-2xl shadow-lg transition flex items-center gap-2 text-xs md:text-sm"
       >
-        <Download size={15} />
+        <Download size={16} />
         <span>Install App</span>
       </button>
-      {hint && (
-        <div className="fixed bottom-20 right-4 z-[95] max-w-xs rounded-xl border border-cyan-500/40 bg-slate-950/95 px-3.5 py-2.5 text-xs font-semibold text-cyan-200 shadow-2xl">
-          {hint}
+
+      {isOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative space-y-6">
+            <button
+              onClick={() => setIsOpen(false)}
+              className="absolute top-5 right-5 text-slate-400 hover:text-white bg-slate-800 p-2 rounded-full transition"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="text-center space-y-1 pr-8">
+              <div className="inline-flex p-3 bg-cyan-500/20 text-cyan-400 rounded-2xl mb-2">
+                <Smartphone size={28} />
+              </div>
+              <h2 className="text-xl font-extrabold text-white">Choose App to Install</h2>
+              <p className="text-xs text-slate-400">
+                Select your role or portal below to install CraveCarts as a dedicated PWA app on your device.
+              </p>
+            </div>
+
+            {installSuccess && (
+              <div className="bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs p-3 rounded-xl text-center font-semibold flex items-center justify-center gap-2">
+                <CheckCircle size={15} /> {installSuccess}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {APPS.map((app) => (
+                <button
+                  key={app.id}
+                  onClick={() => handleInstallApp(app)}
+                  className="bg-slate-950/90 hover:bg-slate-800/90 border border-slate-800 hover:border-cyan-500/50 rounded-2xl p-4 text-left transition flex flex-col justify-between space-y-3 group shadow-md"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl p-2 rounded-xl bg-slate-900 border border-slate-800">
+                      {app.iconEmoji}
+                    </span>
+                    <ExternalLink size={15} className="text-slate-500 group-hover:text-cyan-400 transition" />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-white text-sm group-hover:text-cyan-300 transition">
+                      {app.name}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 mt-0.5 leading-tight">
+                      {app.subtitle}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 text-[11px] text-slate-400 space-y-1">
+              <p className="font-semibold text-slate-300">💡 Browser Install Tip:</p>
+              <p>
+                If the automated install prompt is unavailable in your browser, tap your browser menu (<strong className="text-white">⋮</strong> or <strong className="text-white">Share</strong>) and select <strong className="text-cyan-300">"Install app"</strong> or <strong className="text-cyan-300">"Add to Home Screen"</strong>.
+              </p>
+            </div>
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
